@@ -23,6 +23,7 @@ TOKEN_FILE = "token.json"
 CHUNK_SIZE = 8 * 1024 * 1024
 MAX_RETRIES = 10
 RETRIABLE_STATUS_CODES = {500, 502, 503, 504}
+MAX_TAGS_CHARS = 500
 RETRIABLE_EXCEPTIONS = (
     httplib2.HttpLib2Error,
     IOError,
@@ -63,6 +64,21 @@ def get_credentials(
         f.write(creds.to_json())
     os.chmod(token_file, 0o600)
     return creds
+
+
+def clean_text(text: str) -> str:
+    return text.replace("<", "").replace(">", "")
+
+
+def clean_tags(tags: list[str]) -> list[str]:
+    cleaned, total = [], 0
+    for tag in (clean_text(t).strip() for t in tags):
+        cost = len(tag) + (2 if " " in tag else 0) + (1 if cleaned else 0)
+        if not tag or total + cost > MAX_TAGS_CHARS:
+            continue
+        cleaned.append(tag)
+        total += cost
+    return cleaned
 
 
 def get_youtube_service():
@@ -114,9 +130,9 @@ def upload_video(
     youtube = get_youtube_service()
     body = {
         "snippet": {
-            "title": title[:100],
-            "description": description[:5000],
-            "tags": tags or [],
+            "title": clean_text(title)[:100],
+            "description": clean_text(description)[:5000],
+            "tags": clean_tags(tags or []),
             "categoryId": category,
         },
         "status": {
