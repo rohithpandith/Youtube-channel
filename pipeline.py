@@ -69,7 +69,7 @@ def main() -> None:
     shorts = args.aspect_ratio == "9:16"
 
     title, description, tags = args.title, args.description, parse_tags(args.tags)
-    if args.generate_metadata or not title:
+    if not args.skip_upload and (args.generate_metadata or not title):
         print(f"Generating title/description with {args.text_model} ...", flush=True)
         metadata = generate_metadata(client, args.prompt, args.text_model, shorts)
         title = title or metadata["title"]
