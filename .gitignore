@@ -1,0 +1,14 @@
+# Secrets / credentials
+client_secrets.json
+token.json
+.env
+
+# Generated media
+output/
+*.mp4
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
