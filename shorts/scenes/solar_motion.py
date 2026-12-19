@@ -32,9 +32,10 @@ class GalacticOrbitView(View):
 
     def __init__(self, spec, part, duration):
         self.spec, self.part, self.duration = spec, part, duration
-        self.groups, _ = galaxy()
+        self.groups, model_sun = galaxy()
         self.spin = math.radians(part.get("spin_deg_per_s", -4.0))
         self.sun_angle = math.radians(part.get("sun_angle_deg", 285))
+        self.offset = self.sun_angle - math.atan2(model_sun[1], model_sun[0])
 
     def draw(self, canvas, t):
         el = self.part.get("elevation", (68, 60))
@@ -46,7 +47,7 @@ class GalacticOrbitView(View):
         rot = self.spin * t
         layer = ParticleLayer(self.ctx)
         for name, (pts, w) in self.groups.items():
-            xy, depth, _ = cam.project(_rotate_z(pts, rot))
+            xy, depth, _ = cam.project(_rotate_z(pts, rot + self.offset))
             ok = depth > 0.5
             atten = np.clip(30.0 / np.maximum(depth[ok], 1e-3), 0.4, 2.0)
             layer.add(xy[ok], w[ok] * atten * 2.4, GROUP_COLORS[name])
@@ -58,7 +59,7 @@ class GalacticOrbitView(View):
         orbit = cam.project(circle_points(SUN_RADIUS_KPC, n=240))[0]
         la = fade_window(t, 0.8, self.duration + 1, 0.6)
         polyline(canvas, orbit, SUN_COLOR, 0.28 * la, 2.0)
-        trail = np.linspace(ang - 1.1, ang, 60)
+        trail = np.linspace(ang - math.copysign(1.1, self.spin), ang, 60)
         trail_pts = np.stack([SUN_RADIUS_KPC * np.cos(trail), SUN_RADIUS_KPC * np.sin(trail), np.zeros(60)], 1)
         txy = cam.project(trail_pts)[0]
         for k in range(len(txy) - 1):
