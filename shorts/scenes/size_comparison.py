@@ -11,6 +11,8 @@ CENTER_Y = HEIGHT * 0.53
 
 
 def _fmt_ratio(r: float) -> str:
+    if r < 1:
+        return f"{r:.2g}"
     return f"{r:.1f}".rstrip("0").rstrip(".") if r < 10 else f"{r:,.0f}"
 
 
