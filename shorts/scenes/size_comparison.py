@@ -19,7 +19,7 @@ def _fmt_ratio(r: float) -> str:
 class SizeView(View):
     def __init__(self, spec):
         self.spec = spec
-        self.objects = spec["objects"]
+        self.objects = sorted(spec["objects"], key=lambda o: o["diameter_km"])
         self.hook_seconds = spec.get("hook_seconds", 2.5) if spec.get("hook") else 0.0
         self.step = spec.get("object_seconds", 4.0)
         self.zoom_seconds = min(1.8, self.step * 0.5)
