@@ -124,6 +124,9 @@ def render(timeline: Timeline, output: str, fps: int = 30, scale: float = 1.0, a
     fd, tmp = tempfile.mkstemp(prefix=f".{out.stem}.", suffix=f".partial{out.suffix}", dir=out.parent)
     os.close(fd)
     partial = Path(tmp)
+    umask = os.umask(0)
+    os.umask(umask)
+    partial.chmod(0o666 & ~umask)
     cmd += ["-movflags", "+faststart", str(partial)]
 
     total = int(round(timeline.duration * fps))
