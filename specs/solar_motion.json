@@ -1,0 +1,55 @@
+{
+  "template": "solar_motion",
+  "note": "Illustrative animation · sizes, distances and speeds not to scale",
+  "watermark": null,
+  "orbit_to_path_deg": 60,
+  "earth_orbit_s": 1.6,
+  "period_exponent": 0.4,
+  "planets": [
+    {"name": "Mercury", "speed_kms": 47.4, "period_years": 0.241, "orbit": 0.26, "size": 0.6, "color": "#a9a29b"},
+    {"name": "Venus", "speed_kms": 35.0, "period_years": 0.615, "orbit": 0.36, "size": 0.9, "color": "#e3bb76"},
+    {"name": "Earth", "speed_kms": 29.8, "period_years": 1.0, "orbit": 0.46, "size": 1.0, "color": "#3d7bd9", "label_in_helix": true},
+    {"name": "Mars", "speed_kms": 24.1, "period_years": 1.881, "orbit": 0.56, "size": 0.7, "color": "#c1440e"},
+    {"name": "Jupiter", "speed_kms": 13.1, "period_years": 11.86, "orbit": 0.76, "size": 2.0, "color": "#c9a27a", "bands": ["#e7d2b0", "#b5835a", "#e9dcc2", "#a8714b", "#d9c3a0", "#b88a62"]},
+    {"name": "Saturn", "speed_kms": 9.7, "period_years": 29.46, "orbit": 0.94, "size": 1.7, "color": "#e3cf9a", "rings": "#d8c79c", "bands": ["#efe0b9", "#d6bf8a", "#ead8ad"]},
+    {"name": "Uranus", "speed_kms": 6.8, "period_years": 84.01, "orbit": 1.10, "size": 1.2, "color": "#9fd9e3"},
+    {"name": "Neptune", "speed_kms": 5.4, "period_years": 164.8, "orbit": 1.25, "size": 1.2, "color": "#4a6fe0"}
+  ],
+  "parts": [
+    {
+      "view": "galaxy", "seconds": 7.5,
+      "hook": "Are we really standing still?", "hook_end": 3.4,
+      "sun_label": "Sun · 230 km/s", "sun_sub": "26,000 light-years from the center",
+      "center_label": "Galactic center",
+      "captions": [{"start": 3.2, "text": "The Sun races around the Milky Way at about 230 km/s"}]
+    },
+    {
+      "view": "planets", "seconds": 10,
+      "title": "Planets orbit the Sun too",
+      "subtitle": "Average orbital speed · closer planets move faster"
+    },
+    {
+      "view": "helix", "seconds": 16,
+      "title": "So our real path is a spiral",
+      "subtitle": "Sun: 230 km/s · Earth: 30 km/s around the Sun",
+      "arrow_label": "Sun's path", "arrow_sub": "toward Cygnus",
+      "captions": [
+        {"start": 0.8, "text": "The Sun drags all 8 planets along with it"},
+        {"start": 5.8, "text": "So every planet traces a spiral through space"},
+        {"start": 10.8, "text": "Their orbits are tilted about 60° to the Sun's path, not flat behind it"}
+      ]
+    },
+    {
+      "view": "galaxy", "seconds": 6,
+      "outro": "Follow for more space facts",
+      "azimuth": [-80, -70], "elevation": [60, 56], "distance": [46, 52],
+      "sun_label": "Sun", "sun_sub": "one lap ≈ 230 million years",
+      "captions": [{"start": 0.3, "text": "One lap around the galaxy takes about 230 million years"}]
+    }
+  ],
+  "youtube": {
+    "title": "How the Planets REALLY Move Through Space 🌌 (The Solar System Spiral)",
+    "description": "The Sun orbits the Milky Way at about 230 km/s (828,000 km/h), dragging all 8 planets with it, so their real paths through space are spirals.\n\nPlanet speeds: Mercury 47.4 km/s · Venus 35.0 · Earth 29.8 · Mars 24.1 · Jupiter 13.1 · Saturn 9.7 · Uranus 6.8 · Neptune 5.4 (NASA Planetary Fact Sheet).\nThe planets' orbits are tilted about 60° to the galactic plane and the Sun's direction of motion.\n\n#space #solarsystem #milkyway #astronomy",
+    "tags": ["space", "solar system", "milky way", "planets", "helix", "vortex", "galaxy", "astronomy", "sun speed"]
+  }
+}

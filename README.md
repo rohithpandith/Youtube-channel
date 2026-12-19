@@ -16,6 +16,7 @@ Each video is described by a JSON spec in `specs/`. Edit the text, facts and obj
 | --- | --- | --- |
 | `specs/milky_way_tour.json` | `star_tour` | Milky Way overview, then each star system (stars, planets, orbits) with captions. |
 | `specs/planet_sizes.json` | `size_comparison` | Objects lined up by true size while the camera zooms out. |
+| `specs/solar_motion.json` | `solar_motion` | Planets orbit the Sun while the Sun orbits the galaxy, with real speeds and the spiral paths they trace. |
 
 ```bash
 pip install -r requirements.txt
