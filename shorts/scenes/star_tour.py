@@ -147,6 +147,8 @@ class GalaxyView(View):
 
     def draw_systems(self, canvas, cam, t):
         systems = self.spec["systems"]
+        if not systems:
+            return
         screen = [cam.project_one(m)[:2] for m in self.markers]
         order = sorted(range(len(systems)), key=lambda i: screen[i][0])
         n = len(systems)
