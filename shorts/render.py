@@ -119,7 +119,8 @@ def render(timeline: Timeline, output: str, fps: int = 30, scale: float = 1.0, a
         fade_start = max(0.0, timeline.duration - 1.5)
         cmd += ["-c:a", "aac", "-b:a", "192k", "-af", f"afade=t=out:st={fade_start:.2f}:d=1.5",
                 "-t", f"{timeline.duration:.3f}", "-map", "0:v", "-map", "1:a"]
-    cmd += ["-movflags", "+faststart", str(out)]
+    partial = out.with_name(f"{out.stem}.partial{out.suffix}")
+    cmd += ["-movflags", "+faststart", str(partial)]
 
     total = int(round(timeline.duration * fps))
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -132,10 +133,16 @@ def render(timeline: Timeline, output: str, fps: int = 30, scale: float = 1.0, a
                 elapsed = time.monotonic() - start
                 eta = elapsed / (n + 1) * (total - n - 1)
                 print(f"\r  rendering frame {n + 1}/{total}  (~{int(eta)}s left)   ", end="", flush=True)
-    finally:
+    except BaseException:
         proc.stdin.close()
-        code = proc.wait()
+        proc.wait()
+        partial.unlink(missing_ok=True)
+        raise
+    proc.stdin.close()
+    code = proc.wait()
     print()
     if code != 0:
+        partial.unlink(missing_ok=True)
         sys.exit(f"ffmpeg failed with exit code {code}")
+    partial.replace(out)
     return out
