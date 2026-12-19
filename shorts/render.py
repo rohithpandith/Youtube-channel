@@ -1,10 +1,9 @@
 """Frame loop: composes views with zoom cross-fades and streams frames to ffmpeg."""
 
-import os
 import subprocess
 import sys
-import tempfile
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -121,12 +120,7 @@ def render(timeline: Timeline, output: str, fps: int = 30, scale: float = 1.0, a
         fade_start = max(0.0, timeline.duration - 1.5)
         cmd += ["-c:a", "aac", "-b:a", "192k", "-af", f"afade=t=out:st={fade_start:.2f}:d=1.5",
                 "-t", f"{timeline.duration:.3f}", "-map", "0:v", "-map", "1:a"]
-    fd, tmp = tempfile.mkstemp(prefix=f".{out.stem}.", suffix=f".partial{out.suffix}", dir=out.parent)
-    os.close(fd)
-    partial = Path(tmp)
-    umask = os.umask(0)
-    os.umask(umask)
-    partial.chmod(0o666 & ~umask)
+    partial = out.with_name(f".{out.stem}.{uuid.uuid4().hex}.partial{out.suffix}")
     cmd += ["-movflags", "+faststart", str(partial)]
 
     total = int(round(timeline.duration * fps))
