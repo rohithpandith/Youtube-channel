@@ -77,15 +77,16 @@ class JourneyView(View):
         th = self.theta(tau)
         return SUN_RADIUS_KPC * np.stack([np.cos(th), np.sin(th), np.zeros_like(th)], -1)
 
-    def orbit_basis(self, tau):
-        c, m, z = _frame(self.theta(tau))
+    def orbit_basis(self):
+        """The ecliptic keeps a fixed orientation in space while the Sun circles the galaxy."""
+        c, m, z = _frame(self.theta0)
         n = self.pole[0] * c + self.pole[1] * m + self.pole[2] * z
         u = _unit(np.cross(z, n))
         return u, np.cross(n, u)
 
     def planet_state(self, k, p, tau):
         tau = np.asarray(tau, dtype=np.float64)
-        u, w = self.orbit_basis(tau)
+        u, w = self.orbit_basis()
         a = (1.1 * k + 0.6 + 2 * math.pi * tau / _planet_period_s(p, self.spec))[..., None]
         r = p["orbit"] * self.scale
         pos = self.sun(tau) + r * (np.cos(a) * u + np.sin(a) * w)
@@ -147,7 +148,7 @@ class JourneyView(View):
         sa = ease((neptune_px - 40) / 200)
         bodies, arrows = [], []
         if sa > 0:
-            u, w = self.orbit_basis(t)
+            u, w = self.orbit_basis()
             for p in self.planets:
                 r = p["orbit"] * self.scale
                 ring = sun_now + r * (np.cos(np.linspace(0, 2 * math.pi, 120))[:, None] * u
