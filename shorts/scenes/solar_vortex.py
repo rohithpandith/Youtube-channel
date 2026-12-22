@@ -187,7 +187,7 @@ class VortexView(View):
             elif lx < 200:
                 side = 1
             lx = min(max(x + ox * (r + 46) + 30 * side, 40), WIDTH - 40)
-            ly = y + oy * (r + 46) - 34
+            ly = min(max(y + oy * (r + 46) - 34, 140), HEIGHT - 440)
             for _ in range(12):
                 box = (lx, ly - 30, lx + 190, ly + 32) if side > 0 else (lx - 190, ly - 30, lx, ly + 32)
                 if not any(box[0] < q[2] and q[0] < box[2] and box[1] < q[3] and q[1] < box[3] for q in placed):
