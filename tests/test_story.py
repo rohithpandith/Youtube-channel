@@ -13,7 +13,7 @@ from make_story import load_story  # noqa: E402
 from shorts.audio import RATE  # noqa: E402
 from shorts.narration import Speech  # noqa: E402
 from shorts.render import render  # noqa: E402
-from shorts.story import build, plain_text  # noqa: E402
+from shorts.story import build, plain_text, shot_starts  # noqa: E402
 
 STORIES = sorted((ROOT / "stories").glob("*/story.json"))
 
@@ -108,6 +108,8 @@ def test_scene_shots_cut_on_their_words(tmp_path):
     assert abs(first.duration - words[2][0]) < 1e-6
     assert second.hard_cut and not first.hard_cut
     assert abs(timeline.duration - (first.duration + second.duration)) < 1e-6
+
+    assert [s for _, s in shot_starts([{}, {"at": "a"}, {"at": "a"}], [[0, 1, "a"], [1, 2, "b"], [2, 3, "a"]], 0.0)] == [0, 0, 2]
 
     story["scenes"][0]["shots"][1]["at"] = "five"
     with pytest.raises(ValueError):

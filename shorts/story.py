@@ -169,6 +169,7 @@ def shot_starts(shots: list[dict], words, offset: float) -> list[tuple[dict, flo
         if i == len(words):
             raise ValueError(f"Shot word {shot['at']!r} is not in the narration (or is out of order)")
         starts.append((shot, offset + words[i][0]))
+        i += 1
     return starts
 
 
