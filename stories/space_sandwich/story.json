@@ -29,7 +29,7 @@
      "prompt": "John alone on the Moon in a spacesuit, jumping in a joyful salute beside an American flag and a lunar rover, Earth in the black sky."},
     {"image": "s11.jpg", "text": "and commanded the very first *Space Shuttle* flight.",
      "prompt": "Space Shuttle Columbia launching at golden sunrise, white orbiter, orange external tank, two boosters, huge smoke clouds, palm trees."},
-    {"image": "s12.jpg", "text": "Not bad for the man who smuggled a *sandwich* into space.", "hold": 0.8,
+    {"image": "s12.jpg", "text": "Not bad for the man who smuggled a *sandwich* into space.",
      "prompt": "Close-up in a Gemini capsule above Earth: John winks at the camera, taking a big bite of a corned beef sandwich, crumbs floating like stars."}
   ],
   "youtube": {

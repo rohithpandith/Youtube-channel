@@ -23,7 +23,7 @@ Each story is a folder in `stories/` with a `story.json` and one image per scene
 The scene lasts as long as its narration. Story-level options: `voice` (any
 [Edge neural voice](https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4),
 default `en-US-AndrewNeural`), `rate` (e.g. `+8%`), `music` / `music_volume` (quiet generated background pad),
-`transition` (seconds), `caption` (`size`, `y`, `color`, `emphasis_color`) and a `youtube` section for uploads.
+`transition` (seconds), `tail` (silent seconds after the last line, default 1.5, covers the fade-out), `caption` (`size`, `y`, `color`, `emphasis_color`) and a `youtube` section for uploads.
 
 ```bash
 # Check one frame, then render -> output/space_sandwich.mp4 (~3 min on a laptop CPU)

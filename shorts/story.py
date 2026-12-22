@@ -119,6 +119,8 @@ def build(story: dict, root: Path, tts=speak):
         emph = {_norm(w) for phrase in EMPHASIS.findall(scene["text"]) for w in phrase.split()}
         offset = lead if n == 0 else 0.0
         duration = offset + speech.duration + gap + scene.get("hold", 0.0)
+        if n == len(story["scenes"]) - 1:
+            duration += story.get("tail", 1.5)  # render() fades out the last 1.5 s; keep the final words before it
         for s, e, w in speech.words:
             words.append([t + offset + s, t + offset + e, w, any(_norm(x) in emph for x in w.split())])
         clips.append((t + offset, speech.samples))
