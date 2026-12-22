@@ -1,12 +1,45 @@
 # Youtube-channel
 
-Two ways to make videos for the channel:
+Three ways to make videos for the channel:
 
-1. **Space Shorts (code-drawn animation)** — `make_short.py` draws vertical 1080×1920 astronomy animations
+1. **Story Shorts (narrated, illustrated)** — `make_story.py` turns a short script plus one image per scene into a
+   vertical Short with an AI voice-over, slow camera moves and big word-by-word captions. The voice is free.
+2. **Space Shorts (code-drawn animation)** — `make_short.py` draws vertical 1080×1920 astronomy animations
    (galaxy tours, star systems, planet size comparisons) with exact labels and facts. Free, no API key needed.
-2. **AI video clips (Veo)** — `pipeline.py` generates realistic 4–8 s clips with Google's Veo model (paid Gemini API).
+3. **AI video clips (Veo)** — `pipeline.py` generates realistic 4–8 s clips with Google's Veo model (paid Gemini API).
 
 Both can upload straight to YouTube.
+
+## Story Shorts (narrated, illustrated)
+
+Each story is a folder in `stories/` with a `story.json` and one image per scene
+(see `stories/space_sandwich/`). Each scene has:
+
+- `text`: what the narrator says. Wrap words in `*stars*` to show them in yellow in the captions.
+- `image`: the scene picture (portrait, ideally 9:16 or 2:3). It is cropped to 1080×1920 and slowly zoomed/panned.
+- `prompt`: how to draw the image, used by `--generate-images`.
+- Optional `move` (`push_in`, `pull_out`, `pan_left`, `pan_right`, `rise`, `drift`) and `hold` (extra seconds).
+
+The scene lasts as long as its narration. Story-level options: `voice` (any
+[Edge neural voice](https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4),
+default `en-US-AndrewNeural`), `rate` (e.g. `+8%`), `music` / `music_volume` (quiet generated background pad),
+`transition` (seconds), `caption` (`size`, `y`, `color`, `emphasis_color`) and a `youtube` section for uploads.
+
+```bash
+# Check one frame, then render -> output/space_sandwich.mp4 (~3 min on a laptop CPU)
+python make_story.py --story stories/space_sandwich/story.json --still 4 --output output/frame.png
+python make_story.py --story stories/space_sandwich/story.json
+
+# Create any missing scene images from their prompts with Gemini (needs a paid GEMINI_API_KEY, ~$0.03-0.07/image)
+python make_story.py --story stories/my_story/story.json --generate-images
+
+# Render and upload
+python make_story.py --story stories/space_sandwich/story.json --upload --privacy private
+```
+
+- The voice-over uses Microsoft Edge's free online voices (`edge-tts`, no key) and is cached in `output/.tts_cache`.
+- If a `characters` reference image is set, `--generate-images` passes it to Gemini so characters look the same in every scene.
+- Check facts in the narration and list your `sources` in `story.json`.
 
 ## Space Shorts (code-drawn)
 
