@@ -73,12 +73,12 @@ class VortexView(View):
         belt = spec.get("belt", {})
         rng = np.random.default_rng(seed)
         count = belt.get("count", 700)
-        r_in, r_out = belt.get("inner", 2.1) * self.orbit_scale / 3.3, belt.get("outer", 3.3) * self.orbit_scale / 3.3
+        r_in, r_out = belt.get("inner", 0.6) * self.orbit_scale, belt.get("outer", 0.72) * self.orbit_scale
         self.belt_r = rng.uniform(r_in, r_out, count)
         self.belt_a = rng.uniform(0, 2 * math.pi, count)
         self.belt_h = rng.normal(0, 0.12 * self.orbit_scale / 10, count)
-        earth_r = next(p["orbit"] for p in self.planets if p["name"] == "Earth") * self.orbit_scale
-        self.belt_omega = 2 * math.pi / (self._period({"period_years": 1.0}) * (self.belt_r / earth_r) ** 1.2)
+        au = np.interp(self.belt_r, (r_in, r_out), (2.2, 3.3))
+        self.belt_omega = 2 * math.pi / self._period({"period_years": au ** 1.5})
         self.belt_color = rng.random(count) < 0.55
 
     def setup(self, ctx):
@@ -173,8 +173,10 @@ class VortexView(View):
         if mdepth > 0.5 and sdepth > 0.5:
             polyline(canvas, [(sx, sy), (mx, my)], "#ffffff", 0.35 * la, 1.6, closed=False)
             canvas.drawCircle(mx, my, 9, paint("#d9dbe6", la))
-            text(canvas, self.spec.get("direction_label", "Direction of Sun's motion →"), mx + 18, my + 8, 24,
-                 "#ffffff", "medium", la)
+            right = mx > WIDTH / 2
+            tx = min(max(mx - 18 if right else mx + 18, 40), WIDTH - 40)
+            text(canvas, self.spec.get("direction_label", "Direction of Sun's motion →"), tx, my + 8, 24,
+                 "#ffffff", "medium", la, "right" if right else "left")
         placed = [(sx - 170, sy + sun_r + 10, sx + 170, sy + sun_r + 80)]
         for x, y, r, p in sorted(labels, key=lambda b: b[1]):
             dx, dy = x - sx, y - sy

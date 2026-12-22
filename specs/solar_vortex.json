@@ -13,8 +13,8 @@
   "ecliptic_pole_b_deg": 29.8,
   "belt": {
     "count": 700,
-    "inner": 2.1,
-    "outer": 3.3
+    "inner": 0.6,
+    "outer": 0.72
   },
   "direction_marker": 9.0,
   "direction_label": "Direction of Sun's motion →",
