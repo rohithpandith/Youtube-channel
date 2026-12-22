@@ -1,6 +1,49 @@
 # Youtube-channel
 
-Generate AI videos with Google's **Veo** model (Gemini API) and upload them to YouTube with one command.
+Two ways to make videos for the channel:
+
+1. **Space Shorts (code-drawn animation)** — `make_short.py` draws vertical 1080×1920 astronomy animations
+   (galaxy tours, star systems, planet size comparisons) with exact labels and facts. Free, no API key needed.
+2. **AI video clips (Veo)** — `pipeline.py` generates realistic 4–8 s clips with Google's Veo model (paid Gemini API).
+
+Both can upload straight to YouTube.
+
+## Space Shorts (code-drawn)
+
+Each video is described by a JSON spec in `specs/`. Edit the text, facts and objects there; no code changes needed.
+
+| Spec | Template | What it shows |
+| --- | --- | --- |
+| `specs/milky_way_tour.json` | `star_tour` | Milky Way overview, then each star system (stars, planets, orbits) with captions. |
+| `specs/planet_sizes.json` | `size_comparison` | Objects lined up by true size while the camera zooms out. |
+| `specs/solar_motion.json` | `solar_motion` | One continuous shot: the Milky Way, then a zoom onto the Sun as it orbits the galaxy, pulling all 8 planets into spirals, each with a live speed arrow. |
+| `specs/solar_vortex.json` | `solar_vortex` | Close, swooping 3D camera riding with the Sun: planets and the asteroid belt loop into spirals behind it, each planet labelled with its speed. |
+
+```bash
+pip install -r requirements.txt
+
+# Quick half-resolution preview (~1–2 min)
+python make_short.py --spec specs/milky_way_tour.json --preview
+
+# Full 1080x1920 30 fps render -> output/milky_way_tour.mp4
+python make_short.py --spec specs/milky_way_tour.json
+
+# Check a single frame (here at 16 s) as a PNG
+python make_short.py --spec specs/milky_way_tour.json --still 16 --output output/frame.png
+
+# Render and upload as a Short (title/description/tags come from the spec's "youtube" section)
+python make_short.py --spec specs/planet_sizes.json --upload --privacy private
+```
+
+- Audio: a generated ambient track is added by default. Use `--music song.mp3` for your own track
+  (looped and faded) or `--no-music` for silence. A spec with `"music": false` (e.g. `solar_vortex`) is
+  silent unless `--music` is given, so you can add a song in the YouTube Shorts editor.
+- New video: copy a spec, change `hook`, captions, `systems`/`objects` and the `youtube` section.
+- Uploading needs `client_secrets.json` (see [YouTube Data API v3](#2-youtube-data-api-v3-oauth-credentials) below);
+  no Gemini key is needed.
+- Fonts: [Inter](https://rsms.me/inter/) (SIL Open Font License, `assets/fonts/OFL.txt`).
+
+## AI video clips (Veo)
 
 ```
 prompt ──► Gemini (title/description/tags) ──► Veo (video.mp4) ──► YouTube Data API v3 (upload)
@@ -14,7 +57,7 @@ prompt ──► Gemini (title/description/tags) ──► Veo (video.mp4) ─�
 
 ## Setup
 
-### 1. Gemini API key
+### 1. Gemini API key (Veo only)
 
 1. Go to [Google AI Studio → API keys](https://aistudio.google.com/apikey) and create a key.
 2. Veo requires a **paid tier** (billing enabled on the key's Google Cloud project).
