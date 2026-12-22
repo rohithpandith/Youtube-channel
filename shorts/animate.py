@@ -55,7 +55,7 @@ class Animator:
             with torch.no_grad():
                 emb = te(ids.input_ids.cuda(), ids.attention_mask.cuda()).last_hidden_state
             emb[:, int(ids.attention_mask.sum()):] = 0
-            return emb
+            return emb.cpu()
 
         negative = encode(NEGATIVE)
         prompts = [encode(f"{motion} {STYLE}") for _, motion, _ in jobs]
@@ -70,7 +70,7 @@ class Animator:
         for (image, _, out), emb in zip(jobs, prompts):
             print(f"Animating {image} -> {out}", flush=True)
             frame = cover_crop(Image.open(image).convert("RGB"), self.width, self.height)
-            video = pipe(image=frame, prompt_embeds=emb, negative_prompt_embeds=negative, height=self.height,
+            video = pipe(image=frame, prompt_embeds=emb.cuda(), negative_prompt_embeds=negative.cuda(), height=self.height,
                          width=self.width, num_frames=self.frames, num_inference_steps=self.steps,
                          guidance_scale=self.guidance, generator=torch.Generator("cuda").manual_seed(self.seed)).frames[0]
             out.parent.mkdir(parents=True, exist_ok=True)
