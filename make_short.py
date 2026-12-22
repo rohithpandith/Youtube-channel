@@ -45,7 +45,7 @@ def make_short(spec_path: str, output: str | None = None, preview: bool = False,
         track, is_music = None, False
         if music:
             track, is_music = music, True
-        elif not no_music:
+        elif not no_music and spec.get("music", True):
             swells = timeline.transition_times()
             for start, view in zip(timeline.starts, timeline.views):
                 swells += [start + s for s in getattr(view, "transition_times", lambda: [])()]

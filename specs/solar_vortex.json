@@ -1,5 +1,6 @@
 {
   "template": "solar_vortex",
+  "music": false,
   "note": "Illustrative animation · sizes, distances and speeds not to scale",
   "seconds": 30,
   "sun_speed_units": 9.0,

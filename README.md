@@ -36,7 +36,8 @@ python make_short.py --spec specs/planet_sizes.json --upload --privacy private
 ```
 
 - Audio: a generated ambient track is added by default. Use `--music song.mp3` for your own track
-  (looped and faded) or `--no-music` for silence.
+  (looped and faded) or `--no-music` for silence. A spec with `"music": false` (e.g. `solar_vortex`) is
+  silent unless `--music` is given, so you can add a song in the YouTube Shorts editor.
 - New video: copy a spec, change `hook`, captions, `systems`/`objects` and the `youtube` section.
 - Uploading needs `client_secrets.json` (see [YouTube Data API v3](#2-youtube-data-api-v3-oauth-credentials) below);
   no Gemini key is needed.
