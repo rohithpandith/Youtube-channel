@@ -6,6 +6,7 @@ make_story.py then plays the clips instead of the still images.
 """
 
 import argparse
+import sys
 from pathlib import Path
 
 from make_story import load_story
@@ -29,15 +30,17 @@ def main() -> None:
     story = load_story(args.story)
     root = Path(args.story).resolve().parent
     wanted = {int(n) for n in args.scenes.split(",")} if args.scenes else None
-    jobs = []
+    jobs, motions = [], {}
     for n, scene in enumerate(story["scenes"], 1):
         if wanted and n not in wanted:
             continue
         for shot in scene_shots(scene):
             out = root / shot.get("clip", Path(shot["image"]).with_suffix(".mp4"))
+            motion = shot.get("motion") or scene.get("motion") or scene.get("prompt", "")
+            if motions.setdefault(out, motion) != motion:
+                sys.exit(f"Two shots with different motion would both write {out.name}; give one of them its own 'clip' name")
             if out.exists() and not args.force and not wanted:
                 continue
-            motion = shot.get("motion") or scene.get("motion") or scene.get("prompt", "")
             jobs.append((root / shot["image"], motion, out))
     if not jobs:
         print("Every scene already has a clip (use --force to redo them).")
