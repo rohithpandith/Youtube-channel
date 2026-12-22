@@ -30,13 +30,15 @@ def generate_missing_images(story: dict, root: Path, model: str | None = None):
 
     refs = [root / story["characters"]] if story.get("characters") and (root / story["characters"]).exists() else []
     for scene in story["scenes"]:
-        out = root / scene["image"]
-        if out.exists():
-            continue
-        if not scene.get("prompt"):
-            sys.exit(f"{out} is missing and the scene has no 'prompt' to generate it from")
-        print(f"Generating {out} ...")
-        generate(f"{scene['prompt']} {story.get('style', '')}", out, refs, model)
+        for shot in scene_shots(scene):
+            out = root / shot["image"]
+            if out.exists():
+                continue
+            prompt = shot.get("prompt") or scene.get("prompt")
+            if not prompt:
+                sys.exit(f"{out} is missing and neither the shot nor the scene has a 'prompt' to generate it from")
+            print(f"Generating {out} ...")
+            generate(f"{prompt} {story.get('style', '')}", out, refs, model)
 
 
 def make_story(story_path: str, output: str | None = None, preview: bool = False, still: float | None = None,
