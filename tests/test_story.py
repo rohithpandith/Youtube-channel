@@ -50,3 +50,44 @@ def test_missing_scenes(tmp_path):
 def test_cli_help():
     result = subprocess.run([sys.executable, "make_story.py", "--help"], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0 and "--story" in result.stdout
+
+
+def test_clip_scene_plays_and_holds(tmp_path):
+    import imageio_ffmpeg
+    import skia
+
+    from shorts.story import ClipView
+
+    clip = tmp_path / "s01.mp4"
+    writer = imageio_ffmpeg.write_frames(str(clip), (96, 160), fps=24, macro_block_size=1)
+    writer.send(None)
+    for i in range(24):
+        writer.send(np.full((160, 96, 3), i * 10, np.uint8).tobytes())
+    writer.close()
+
+    view = ClipView(clip, duration=3.0, move="push_in")
+    view.setup(None)
+    assert len(view.frames) == 24 and view.speed == ClipView.MIN_SPEED
+    pixels = []
+    for t in (0.0, 1.0, 2.9):
+        surface = skia.Surface(108, 192)
+        canvas = surface.getCanvas()
+        canvas.scale(0.1, 0.1)
+        view.draw(canvas, t)
+        pixels.append(surface.makeImageSnapshot().toarray()[96, 54, 0])
+    assert pixels[0] < pixels[1] <= pixels[2]
+
+
+def test_story_uses_clip_when_present(tmp_path):
+    import shutil
+
+    from shorts.story import ClipView, ImageView
+
+    src = ROOT / "stories/space_sandwich"
+    story = {"scenes": [{"text": "One *two*.", "image": "s01.jpg"}, {"text": "Three.", "image": "s02.jpg"}],
+             "music": False}
+    shutil.copy(src / "s01.jpg", tmp_path / "s01.jpg")
+    shutil.copy(src / "s02.jpg", tmp_path / "s02.jpg")
+    (tmp_path / "s02.mp4").write_bytes(b"")
+    timeline, _ = build(story, tmp_path, tts=fake_tts)
+    assert type(timeline.views[0]) is ImageView and type(timeline.views[1]) is ClipView

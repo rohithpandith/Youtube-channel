@@ -1,41 +1,98 @@
 {
   "title": "The Astronaut Who Smuggled a Sandwich Into Space",
-  "voice": "en-US-AndrewNeural",
-  "rate": "+8%",
+  "voice": "en-US-GuyNeural",
+  "rate": "+16%",
+  "pitch": "+14Hz",
   "music": true,
   "music_volume": 0.12,
   "style": "Stylized 3D cartoon render like a high-end indie animated short film, characters have big perfectly round smooth matte white ball heads, tiny black dot eyes, simple thin black eyebrows and line mouth, no nose, no hair, thin black stick-like arms and legs; richly detailed stylized environment, soft global illumination, dramatic volumetric light, cinematic depth of field, vibrant warm colors, vertical portrait composition. No text, no letters, no watermark.",
   "characters": "ref_chars.jpg",
   "scenes": [
-    {"image": "s01.jpg", "text": "In *1965*, an astronaut smuggled a *sandwich* into space. And it almost got him in serious trouble.",
-     "prompt": "Inside a cramped 1960s Gemini capsule in orbit, Earth through the window. John floats with a sly grin holding up a corned beef sandwich on rye; crumbs float in the air."},
-    {"image": "s02.jpg", "text": "In March 1965, *Gemini 3* blasted off. America's first two-person spaceflight.",
-     "prompt": "Low-angle shot of a slender white-and-grey 1960s Titan II rocket with a small black Gemini capsule lifting off beside a red launch tower at sunrise, cartoon spectators watching."},
-    {"image": "s03.jpg", "text": "On board were Gus Grissom, and *John Young*.",
-     "prompt": "Cramped 1960s Gemini cockpit, two seats side by side, dense control panels; Gus on the left, John on the right, Earth through the windows."},
-    {"image": "s04.jpg", "text": "NASA had packed special space food. Dried cubes, and *paste* in plastic bags.",
-     "prompt": "Close-up of a tray of 1960s NASA space food: dried food cubes and plastic pouches of paste; Gus looks disgusted holding one pouch."},
-    {"image": "s05.jpg", "text": "But before launch, astronaut Wally Schirra bought a *corned beef sandwich* from a deli in Cocoa Beach.",
-     "prompt": "1960s Cocoa Beach diner at night, neon glow, chrome counter; a round-headed man in a white short-sleeve shirt and tie receives a wrapped sandwich from a deli cook."},
-    {"image": "s06.jpg", "text": "John Young *hid it* in his spacesuit pocket.",
-     "prompt": "Astronaut suit-up room; John sneakily slides a wrapped sandwich into his spacesuit leg pocket while a technician with a clipboard doesn't notice."},
-    {"image": "s07.jpg", "text": "Then, in orbit, he pulled it out, and handed it to Grissom.",
-     "prompt": "Inside the Gemini capsule in weightlessness, John hands a corned beef sandwich to a surprised, delighted Gus."},
-    {"image": "s08.jpg", "text": "Grissom took a bite, and *crumbs* started floating all over the cabin. Loose crumbs could drift into the electronics, so he quickly put it away.",
-     "prompt": "Gemini cockpit in zero gravity: Gus bites the sandwich and crumbs scatter and float around the switches; Gus alarmed, John facepalms."},
-    {"image": "s09.jpg", "text": "Back on Earth, nobody was laughing. The sandwich came up in a hearing in *Congress*, and Young was *reprimanded*.",
-     "prompt": "1960s Congressional hearing room, stern politicians on a wooden dais; John in a blue NASA jacket sits nervously at a small table."},
-    {"image": "s10.jpg", "text": "But his career survived. He later walked on the *Moon*,",
-     "prompt": "John alone on the Moon in a spacesuit, jumping in a joyful salute beside an American flag and a lunar rover, Earth in the black sky."},
-    {"image": "s11.jpg", "text": "and commanded the very first *Space Shuttle* flight.",
-     "prompt": "Space Shuttle Columbia launching at golden sunrise, white orbiter, orange external tank, two boosters, huge smoke clouds, palm trees."},
-    {"image": "s12.jpg", "text": "Not bad for the man who smuggled a *sandwich* into space.",
-     "prompt": "Close-up in a Gemini capsule above Earth: John winks at the camera, taking a big bite of a corned beef sandwich, crumbs floating like stars."}
+    {
+      "image": "s01.jpg",
+      "text": "In *1965*, an astronaut smuggled a *sandwich* into space. And it almost got him in serious trouble.",
+      "prompt": "Inside a cramped 1960s Gemini capsule in orbit, Earth through the window. John floats with a sly grin holding up a corned beef sandwich on rye; crumbs float in the air.",
+      "motion": "John floats in zero gravity, grins slyly and waggles the sandwich toward the camera while crumbs drift; Gus beside him frowns and slowly turns his head; Earth slowly rotates in the window."
+    },
+    {
+      "image": "s02.jpg",
+      "text": "In March 1965, *Gemini 3* blasted off. America's first two-person spaceflight.",
+      "prompt": "Low-angle shot of a slender white-and-grey 1960s Titan II rocket with a small black Gemini capsule lifting off beside a red launch tower at sunrise, cartoon spectators watching.",
+      "motion": "The rocket lifts off and rises upward, bright engine flame and billowing smoke clouds expanding, the launch tower shaking, spectators cheering and waving their arms."
+    },
+    {
+      "image": "s03.jpg",
+      "text": "On board were Gus Grissom, and *John Young*.",
+      "prompt": "Cramped 1960s Gemini cockpit, two seats side by side, dense control panels; Gus on the left, John on the right, Earth through the windows.",
+      "motion": "Gus and John sit in the cockpit, turn their heads toward each other and nod, flip switches on the panel, lights blink, Earth drifts slowly past the windows."
+    },
+    {
+      "image": "s04.jpg",
+      "text": "NASA had packed special space food. Dried cubes, and *paste* in plastic bags.",
+      "prompt": "Close-up of a tray of 1960s NASA space food: dried food cubes and plastic pouches of paste; Gus looks disgusted holding one pouch.",
+      "motion": "Gus lifts the paste pouch, squeezes it, and recoils in disgust shaking his head; the food cubes wobble on the tray."
+    },
+    {
+      "image": "s05.jpg",
+      "text": "But before launch, astronaut Wally Schirra bought a *corned beef sandwich* from a deli in Cocoa Beach.",
+      "prompt": "1960s Cocoa Beach diner at night, neon glow, chrome counter; a round-headed man in a white short-sleeve shirt and tie receives a wrapped sandwich from a deli cook.",
+      "motion": "The deli cook slides the wrapped sandwich across the counter; the man in the white shirt picks it up and smiles, neon signs flicker softly."
+    },
+    {
+      "image": "s06.jpg",
+      "text": "John Young *hid it* in his spacesuit pocket.",
+      "prompt": "Astronaut suit-up room; John sneakily slides a wrapped sandwich into his spacesuit leg pocket while a technician with a clipboard doesn't notice.",
+      "motion": "John glances around nervously and slides the wrapped sandwich into his leg pocket; the technician keeps writing on his clipboard without looking up."
+    },
+    {
+      "image": "s07.jpg",
+      "text": "Then, in orbit, he pulled it out, and handed it to Grissom.",
+      "prompt": "Inside the Gemini capsule in weightlessness, John hands a corned beef sandwich to a surprised, delighted Gus.",
+      "motion": "Floating in zero gravity, John pulls out the sandwich and hands it to Gus, who widens his eyes in surprise and happily grabs it."
+    },
+    {
+      "image": "s08.jpg",
+      "text": "Grissom took a bite, and *crumbs* started floating all over the cabin. Loose crumbs could drift into the electronics, so he quickly put it away.",
+      "prompt": "Gemini cockpit in zero gravity: Gus bites the sandwich and crumbs scatter and float around the switches; Gus alarmed, John facepalms.",
+      "motion": "Gus takes a big bite; crumbs burst out and float around the cockpit switches; Gus panics waving his hands, John slowly facepalms."
+    },
+    {
+      "image": "s09.jpg",
+      "text": "Back on Earth, nobody was laughing. The sandwich came up in a hearing in *Congress*, and Young was *reprimanded*.",
+      "prompt": "1960s Congressional hearing room, stern politicians on a wooden dais; John in a blue NASA jacket sits nervously at a small table.",
+      "motion": "The stern politicians lean forward and point their fingers; John shrinks in his chair, nervously looks down and fidgets."
+    },
+    {
+      "image": "s10.jpg",
+      "text": "But his career survived. He later walked on the *Moon*,",
+      "prompt": "John alone on the Moon in a spacesuit, jumping in a joyful salute beside an American flag and a lunar rover, Earth in the black sky.",
+      "motion": "The astronaut bounces in slow-motion low gravity on the Moon, raising his arm in a joyful salute; moon dust puffs up around his boots."
+    },
+    {
+      "image": "s11.jpg",
+      "text": "and commanded the very first *Space Shuttle* flight.",
+      "prompt": "Space Shuttle Columbia launching at golden sunrise, white orbiter, orange external tank, two boosters, huge smoke clouds, palm trees.",
+      "motion": "The Space Shuttle rises from the launch pad, flames roaring, enormous smoke clouds rolling outward, palm trees swaying."
+    },
+    {
+      "image": "s12.jpg",
+      "text": "Not bad for the man who smuggled a *sandwich* into space.",
+      "prompt": "Close-up in a Gemini capsule above Earth: John winks at the camera, taking a big bite of a corned beef sandwich, crumbs floating like stars.",
+      "motion": "John takes a big bite of the sandwich, chews happily and winks at the camera; crumbs float and sparkle around him; Earth rotates in the background."
+    }
   ],
   "youtube": {
     "title": "The Astronaut Who Smuggled a Sandwich Into Space 🥪🚀",
     "description": "In 1965, astronaut John Young smuggled a corned beef sandwich aboard Gemini 3, America's first two-person spaceflight, and handed it to Gus Grissom in orbit. The floating crumbs were a real risk to the electronics, the sandwich came up in a Congressional hearing, and Young was reprimanded. He went on to walk on the Moon (Apollo 16) and command the first Space Shuttle flight (STS-1, 1981).\n\n#Shorts #Space #NASA #SpaceHistory #History",
-    "tags": ["space history", "NASA", "Gemini 3", "John Young", "Gus Grissom", "astronaut", "space facts"],
+    "tags": [
+      "space history",
+      "NASA",
+      "Gemini 3",
+      "John Young",
+      "Gus Grissom",
+      "astronaut",
+      "space facts"
+    ],
     "category": "27"
   },
   "sources": [

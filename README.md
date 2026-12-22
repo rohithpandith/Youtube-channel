@@ -2,8 +2,9 @@
 
 Three ways to make videos for the channel:
 
-1. **Story Shorts (narrated, illustrated)** — `make_story.py` turns a short script plus one image per scene into a
-   vertical Short with an AI voice-over, slow camera moves and big word-by-word captions. The voice is free.
+1. **Story Shorts (narrated, animated)** — `make_story.py` turns a short script plus one image per scene into a
+   vertical Short with an AI voice-over, camera moves and big word-by-word captions. `animate_story.py` can first
+   turn each scene image into a moving clip with a free local video model. The voice and the animation are free.
 2. **Space Shorts (code-drawn animation)** — `make_short.py` draws vertical 1080×1920 astronomy animations
    (galaxy tours, star systems, planet size comparisons) with exact labels and facts. Free, no API key needed.
 3. **AI video clips (Veo)** — `pipeline.py` generates realistic 4–8 s clips with Google's Veo model (paid Gemini API).
@@ -18,11 +19,15 @@ Each story is a folder in `stories/` with a `story.json` and one image per scene
 - `text`: what the narrator says. Wrap words in `*stars*` to show them in yellow in the captions.
 - `image`: the scene picture (portrait, ideally 9:16 or 2:3). It is cropped to 1080×1920 and slowly zoomed/panned.
 - `prompt`: how to draw the image, used by `--generate-images`.
+- Optional `motion`: what should move in the scene, used by `animate_story.py` (falls back to `prompt`).
 - Optional `move` (`push_in`, `pull_out`, `pan_left`, `pan_right`, `rise`, `drift`) and `hold` (extra seconds).
+- Optional `clip`: an animated clip for the scene (default: the image name with `.mp4`, e.g. `s01.mp4`). If it
+  exists it is played instead of the still image, slowed down up to 0.6× to fill the narration, then holds its
+  last frame.
 
 The scene lasts as long as its narration. Story-level options: `voice` (any
 [Edge neural voice](https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4),
-default `en-US-AndrewNeural`), `rate` (e.g. `+8%`), `music` / `music_volume` (quiet generated background pad),
+default `en-US-AndrewNeural`), `rate` (e.g. `+16%`), `pitch` (e.g. `+14Hz`), `music` / `music_volume` (quiet generated background pad),
 `transition` (seconds), `tail` (silent seconds after the last line, default 1.5, covers the fade-out), `caption` (`size`, `y`, `color`, `emphasis_color`) and a `youtube` section for uploads.
 
 ```bash
@@ -35,6 +40,20 @@ python make_story.py --story stories/my_story/story.json --generate-images
 
 # Render and upload
 python make_story.py --story stories/space_sandwich/story.json --upload --privacy private
+```
+
+### Animated scenes (free, needs a GPU)
+
+`animate_story.py` turns every scene image into a ~3.4 s animated clip (`sXX.jpg` → `sXX.mp4`) with the open
+[Wan 2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) image-to-video model (Apache-2.0,
+~34 GB download). It needs an NVIDIA GPU with 16 GB (a T4 takes ~7 min per scene); `make_story.py` then uses the
+clips automatically.
+
+```bash
+pip install -r requirements.txt -r requirements-gpu.txt
+python animate_story.py --story stories/space_sandwich/story.json            # all scenes without a clip
+python animate_story.py --story stories/space_sandwich/story.json --scenes 3,8 --seed 1   # redo two scenes
+python make_story.py --story stories/space_sandwich/story.json
 ```
 
 - The voice-over uses Microsoft Edge's free online voices (`edge-tts`, no key) and is cached in `output/.tts_cache`.

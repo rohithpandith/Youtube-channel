@@ -1,0 +1,7 @@
+torch
+diffusers>=0.35
+transformers
+accelerate
+sentencepiece
+ftfy
+pillow

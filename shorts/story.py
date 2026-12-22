@@ -36,13 +36,19 @@ class ImageView(View):
 
     def setup(self, ctx):
         super().setup(ctx)
-        self.image = skia.Image.open(str(self.path))
+        self.load()
         self.sampling = skia.SamplingOptions(skia.CubicResampler.Mitchell())
         vignette = skia.Paint(AntiAlias=True)
         vignette.setShader(skia.GradientShader.MakeRadial(
             skia.Point(WIDTH / 2, HEIGHT * 0.45), HEIGHT * 0.75,
             [skia.Color4f(0, 0, 0, 0).toColor(), skia.Color4f(0, 0, 0, 0.55).toColor()], [0.55, 1.0]))
         self.vignette = vignette
+
+    def load(self):
+        self.image = skia.Image.open(str(self.path))
+
+    def frame(self, canvas, t, rect):
+        canvas.drawImageRect(self.image, skia.Rect.MakeWH(self.image.width(), self.image.height()), rect, self.sampling)
 
     def draw(self, canvas, t):
         z0, z1, (x0, y0), (x1, y1) = self.move
@@ -54,8 +60,46 @@ class ImageView(View):
         sx, sy = (w - WIDTH) / 2, (h - HEIGHT) / 2
         cx = WIDTH / 2 - w / 2 - (x0 + (x1 - x0) * p) * sx
         cy = HEIGHT / 2 - h / 2 - (y0 + (y1 - y0) * p) * sy
-        canvas.drawImageRect(self.image, skia.Rect.MakeWH(iw, ih), skia.Rect.MakeXYWH(cx, cy, w, h), self.sampling)
+        self.frame(canvas, t, skia.Rect.MakeXYWH(cx, cy, w, h))
         canvas.drawRect(skia.Rect.MakeWH(WIDTH, HEIGHT), self.vignette)
+
+
+class ClipView(ImageView):
+    """An animated scene clip, slowed down (with frame blending) to fill the narration, under a gentle camera move.
+    If the clip is still too short it holds on its last frame."""
+
+    MIN_SPEED = 0.6
+
+    def __init__(self, path: Path, duration: float, move: str):
+        super().__init__(path, duration, move)
+        z0, z1, a, b = self.move
+        self.move = (1 + (z0 - 1) / 2, 1 + (z1 - 1) / 2, a, b)  # the clip already moves; keep the camera subtle
+
+    def load(self):
+        import imageio_ffmpeg
+
+        reader = imageio_ffmpeg.read_frames(str(self.path))
+        meta = next(reader)
+        w, h = meta["size"]
+        self.fps = meta["fps"]
+        self.frames = []
+        for raw in reader:
+            rgb = np.frombuffer(raw, np.uint8).reshape(h, w, 3)
+            rgba = np.dstack([rgb, np.full((h, w), 255, np.uint8)])
+            self.frames.append(skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType))
+        if not self.frames:
+            raise ValueError(f"No frames in {self.path}")
+        self.image = self.frames[0]
+        self.speed = max(self.MIN_SPEED, min(1.0, len(self.frames) / self.fps / max(self.duration, 1e-6)))
+
+    def frame(self, canvas, t, rect):
+        pos = min(max(t, 0.0) * self.speed * self.fps, len(self.frames) - 1)
+        i = int(pos)
+        src = skia.Rect.MakeWH(self.image.width(), self.image.height())
+        canvas.drawImageRect(self.frames[i], src, rect, self.sampling)
+        if pos > i and i + 1 < len(self.frames):
+            blend = skia.Paint(Alphaf=pos - i)
+            canvas.drawImageRect(self.frames[i + 1], src, rect, self.sampling, blend)
 
 
 class StoryTimeline(Timeline):
@@ -124,7 +168,10 @@ def build(story: dict, root: Path, tts=speak):
         for s, e, w in speech.words:
             words.append([t + offset + s, t + offset + e, w, any(_norm(x) in emph for x in w.split())])
         clips.append((t + offset, speech.samples))
-        views.append(ImageView(root / scene["image"], duration, scene.get("move", CYCLE[n % len(CYCLE)])))
+        clip = root / scene.get("clip", Path(scene["image"]).with_suffix(".mp4"))
+        view = ClipView if clip.exists() else ImageView
+        views.append(view(clip if clip.exists() else root / scene["image"], duration,
+                          scene.get("move", CYCLE[n % len(CYCLE)])))
         t += duration
     caption = {"size": 112, "y": 0.68, "color": "#ffffff", "emphasis_color": "#ffd23f", **story.get("caption", {})}
     timeline = StoryTimeline(views, words, story.get("transition", 0.3), caption)
