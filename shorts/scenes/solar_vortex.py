@@ -191,14 +191,19 @@ class VortexView(View):
                 side = 1
             lx = min(max(x + ox * (r + 46) + 30 * side, 40), WIDTH - 40)
             ly = min(max(y + oy * (r + 46) - 34, 140), HEIGHT - 500)
-            step = 62 if oy >= 0 else -62
-            for _ in range(12):
-                box = (lx, ly - 30, lx + 190, ly + 32) if side > 0 else (lx - 190, ly - 30, lx, ly + 32)
+            sign = 1 if oy >= 0 else -1
+            ly0 = ly
+            for k in range(25):
+                cand = ly0 + sign * 62 * ((k + 1) // 2) * (1 if k % 2 else -1) if k else ly0
+                if not 140 <= cand <= HEIGHT - 500:
+                    continue
+                box = (lx, cand - 30, lx + 190, cand + 32) if side > 0 else (lx - 190, cand - 30, lx, cand + 32)
                 if not any(box[0] < q[2] and q[0] < box[2] and box[1] < q[3] and q[1] < box[3] for q in placed):
+                    ly = cand
                     break
-                if not 140 <= ly + step <= HEIGHT - 500:
-                    step = -step
-                ly += step
+            else:
+                ly = ly0
+            box = (lx, ly - 30, lx + 190, ly + 32) if side > 0 else (lx - 190, ly - 30, lx, ly + 32)
             placed.append(box)
             polyline(canvas, [(x + ox * r, y + oy * r), (lx, ly)], "#ffffff", 0.45 * la, 1.4, closed=False)
             align = "left" if side > 0 else "right"
