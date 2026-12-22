@@ -5,3 +5,4 @@ accelerate
 sentencepiece
 ftfy
 pillow
+imageio
