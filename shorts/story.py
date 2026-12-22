@@ -65,13 +65,14 @@ class ImageView(View):
 
 
 class ClipView(ImageView):
-    """An animated scene clip, slowed down (with frame blending) to fill the narration, under a gentle camera move.
-    If the clip is still too short it holds on its last frame."""
+    """An animated scene clip, slowed down to fill the narration, under a gentle camera move.
+    If the clip is still too short it plays backward, then forward again. `start` skips a glitchy opening (seconds)."""
 
     MIN_SPEED = 0.6
 
-    def __init__(self, path: Path, duration: float, move: str):
+    def __init__(self, path: Path, duration: float, move: str, start: float = 0.0):
         super().__init__(path, duration, move)
+        self.start = start
         z0, z1, a, b = self.move
         self.move = (1 + (z0 - 1) / 2, 1 + (z1 - 1) / 2, a, b)  # the clip already moves; keep the camera subtle
 
@@ -87,19 +88,20 @@ class ClipView(ImageView):
             rgb = np.frombuffer(raw, np.uint8).reshape(h, w, 3)
             rgba = np.dstack([rgb, np.full((h, w), 255, np.uint8)])
             self.frames.append(skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType))
+        self.frames = self.frames[int(self.start * self.fps):]
         if not self.frames:
-            raise ValueError(f"No frames in {self.path}")
+            raise ValueError(f"No frames in {self.path} after skipping {self.start}s")
         self.image = self.frames[0]
         self.speed = max(self.MIN_SPEED, min(1.0, len(self.frames) / self.fps / max(self.duration, 1e-6)))
 
     def frame(self, canvas, t, rect):
-        pos = min(max(t, 0.0) * self.speed * self.fps, len(self.frames) - 1)
-        i = int(pos)
+        # Nearest frame, no cross-fading: blending two different poses shows see-through double limbs.
+        # Clips shorter than the scene play forward, then backward (ping-pong) instead of freezing.
+        n = len(self.frames)
+        pos = int(max(t, 0.0) * self.speed * self.fps) % max(2 * (n - 1), 1)
+        i = pos if pos < n else 2 * (n - 1) - pos
         src = skia.Rect.MakeWH(self.image.width(), self.image.height())
         canvas.drawImageRect(self.frames[i], src, rect, self.sampling)
-        if pos > i and i + 1 < len(self.frames):
-            blend = skia.Paint(Alphaf=pos - i)
-            canvas.drawImageRect(self.frames[i + 1], src, rect, self.sampling, blend)
 
 
 class StoryTimeline(Timeline):
@@ -152,6 +154,24 @@ def plain_text(text: str) -> str:
     return EMPHASIS.sub(r"\1", text)
 
 
+def scene_shots(scene: dict) -> list[dict]:
+    """The shots of a scene: its `shots` list, or a single shot of its own image/clip."""
+    return scene.get("shots") or [{k: scene[k] for k in ("image", "clip", "motion") if k in scene}]
+
+
+def shot_starts(shots: list[dict], words, offset: float) -> list[tuple[dict, float]]:
+    """Scene-local start time of each shot. Every shot after the first starts on the spoken word named by its `at`."""
+    starts, i = [(shots[0], 0.0)], 0
+    for shot in shots[1:]:
+        target = _norm(shot["at"])
+        while i < len(words) and _norm(words[i][2]) != target:
+            i += 1
+        if i == len(words):
+            raise ValueError(f"Shot word {shot['at']!r} is not in the narration (or is out of order)")
+        starts.append((shot, offset + words[i][0]))
+    return starts
+
+
 def build(story: dict, root: Path, tts=speak):
     """Return (timeline, stereo narration+music samples) for a story spec. `root` is the story folder."""
     voice = story.get("voice", "en-US-AndrewNeural")
@@ -168,10 +188,17 @@ def build(story: dict, root: Path, tts=speak):
         for s, e, w in speech.words:
             words.append([t + offset + s, t + offset + e, w, any(_norm(x) in emph for x in w.split())])
         clips.append((t + offset, speech.samples))
-        clip = root / scene.get("clip", Path(scene["image"]).with_suffix(".mp4"))
-        view = ClipView if clip.exists() else ImageView
-        views.append(view(clip if clip.exists() else root / scene["image"], duration,
-                          scene.get("move", CYCLE[n % len(CYCLE)])))
+        move = scene.get("move", CYCLE[n % len(CYCLE)])
+        cuts = shot_starts(scene_shots(scene), speech.words, offset)
+        for k, (shot, start) in enumerate(cuts):
+            end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
+            clip = root / shot.get("clip", Path(shot["image"]).with_suffix(".mp4"))
+            if clip.exists():
+                view = ClipView(clip, end - start, shot.get("move", move), shot.get("start", 0.0))
+            else:
+                view = ImageView(root / shot["image"], end - start, shot.get("move", move))
+            view.hard_cut = k > 0
+            views.append(view)
         t += duration
     caption = {"size": 112, "y": 0.68, "color": "#ffffff", "emphasis_color": "#ffd23f", **story.get("caption", {})}
     timeline = StoryTimeline(views, words, story.get("transition", 0.3), caption)

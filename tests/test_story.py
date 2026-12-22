@@ -52,7 +52,7 @@ def test_cli_help():
     assert result.returncode == 0 and "--story" in result.stdout
 
 
-def test_clip_scene_plays_and_holds(tmp_path):
+def test_clip_scene_plays_then_bounces_back(tmp_path):
     import imageio_ffmpeg
     import skia
 
@@ -75,7 +75,7 @@ def test_clip_scene_plays_and_holds(tmp_path):
         canvas.scale(0.1, 0.1)
         view.draw(canvas, t)
         pixels.append(surface.makeImageSnapshot().toarray()[96, 54, 0])
-    assert pixels[0] < pixels[1] <= pixels[2]
+    assert pixels[0] < pixels[2] < pixels[1]  # frame 0, frame 14, then back to frame 5
 
 
 def test_story_uses_clip_when_present(tmp_path):
@@ -91,3 +91,24 @@ def test_story_uses_clip_when_present(tmp_path):
     (tmp_path / "s02.mp4").write_bytes(b"")
     timeline, _ = build(story, tmp_path, tts=fake_tts)
     assert type(timeline.views[0]) is ImageView and type(timeline.views[1]) is ClipView
+
+
+def test_scene_shots_cut_on_their_words(tmp_path):
+    import shutil
+
+    src = ROOT / "stories/space_sandwich"
+    for name in ("s01.jpg", "s02.jpg"):
+        shutil.copy(src / name, tmp_path / name)
+    story = {"scenes": [{"text": "One two three four.", "image": "s01.jpg",
+                         "shots": [{"image": "s01.jpg"}, {"image": "s02.jpg", "at": "three"}]}],
+             "music": False, "lead": 0.0}
+    timeline, _ = build(story, tmp_path, tts=fake_tts)
+    first, second = timeline.views
+    words = fake_tts("One two three four.", "", "", "").words
+    assert abs(first.duration - words[2][0]) < 1e-6
+    assert second.hard_cut and not first.hard_cut
+    assert abs(timeline.duration - (first.duration + second.duration)) < 1e-6
+
+    story["scenes"][0]["shots"][1]["at"] = "five"
+    with pytest.raises(ValueError):
+        build(story, tmp_path, tts=fake_tts)

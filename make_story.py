@@ -9,7 +9,7 @@ from pathlib import Path
 
 from shorts import audio
 from shorts.render import render
-from shorts.story import build
+from shorts.story import build, scene_shots
 
 
 def load_story(path: str) -> dict:
@@ -45,7 +45,7 @@ def make_story(story_path: str, output: str | None = None, preview: bool = False
     if no_music:
         story["music"] = False
     root = Path(story_path).resolve().parent
-    missing = [s["image"] for s in story["scenes"] if not (root / s["image"]).exists()]
+    missing = [s["image"] for scene in story["scenes"] for s in scene_shots(scene) if not (root / s["image"]).exists()]
     if missing:
         sys.exit(f"Missing scene images: {', '.join(missing)} (run with --generate-images to create them)")
     timeline, samples = build(story, root)

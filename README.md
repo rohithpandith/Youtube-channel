@@ -22,8 +22,11 @@ Each story is a folder in `stories/` with a `story.json` and one image per scene
 - Optional `motion`: what should move in the scene, used by `animate_story.py` (falls back to `prompt`).
 - Optional `move` (`push_in`, `pull_out`, `pan_left`, `pan_right`, `rise`, `drift`) and `hold` (extra seconds).
 - Optional `clip`: an animated clip for the scene (default: the image name with `.mp4`, e.g. `s01.mp4`). If it
-  exists it is played instead of the still image, slowed down up to 0.6× to fill the narration, then holds its
-  last frame.
+  exists it is played instead of the still image, slowed down up to 0.6× to fill the narration, then plays
+  backward and forward again if it is still too short.
+- Optional `shots`: several camera shots inside one narration line, each `{"image", "motion", "at", "move",
+  "start"}`. Every shot after the first hard-cuts in on the spoken word given by `at`; `start` skips the first
+  seconds of a clip (e.g. a glitchy opening). `animate_story.py` animates each shot from its `motion`.
 
 The scene lasts as long as its narration. Story-level options: `voice` (any
 [Edge neural voice](https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4),
