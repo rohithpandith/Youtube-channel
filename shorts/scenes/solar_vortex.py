@@ -170,14 +170,15 @@ class VortexView(View):
                    rings=p.get("rings"), shade=0.8)
             labels.append((x, y, r, p))
 
+        placed = [(sx - 170, sy + sun_r + 10, sx + 170, sy + sun_r + 80)]
         if mdepth > 0.5 and sdepth > 0.5:
             polyline(canvas, [(sx, sy), (mx, my)], "#ffffff", 0.35 * la, 1.6, closed=False)
             canvas.drawCircle(mx, my, 9, paint("#d9dbe6", la))
             right = mx > WIDTH / 2
             tx = min(max(mx - 18 if right else mx + 18, 40), WIDTH - 40)
-            text(canvas, self.spec.get("direction_label", "Direction of Sun's motion →"), tx, my + 8, 24,
-                 "#ffffff", "medium", la, "right" if right else "left")
-        placed = [(sx - 170, sy + sun_r + 10, sx + 170, sy + sun_r + 80)]
+            w = text(canvas, self.spec.get("direction_label", "Direction of Sun's motion →"), tx, my + 8, 24,
+                     "#ffffff", "medium", la, "right" if right else "left")
+            placed.append((tx - w - 10, my - 24, tx + 10, my + 16) if right else (tx - 10, my - 24, tx + w + 10, my + 16))
         for x, y, r, p in sorted(labels, key=lambda b: b[1]):
             dx, dy = x - sx, y - sy
             n = math.hypot(dx, dy) or 1.0
