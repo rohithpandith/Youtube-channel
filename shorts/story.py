@@ -135,6 +135,6 @@ def build(story: dict, root: Path, tts=speak):
     peak = np.max(np.abs(voice_track)) or 1.0
     mix = voice_track * (0.95 / peak)
     if story.get("music", True):
-        pad = ambient_pad(n / RATE, timeline.transition_times())
-        mix += pad[:n] * story.get("music_volume", 0.12)
+        pad = ambient_pad(n / RATE, timeline.transition_times())[:n]
+        mix[: len(pad)] += pad * story.get("music_volume", 0.12)
     return timeline, np.clip(mix, -1, 1)
