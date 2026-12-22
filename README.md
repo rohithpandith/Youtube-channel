@@ -17,6 +17,7 @@ Each video is described by a JSON spec in `specs/`. Edit the text, facts and obj
 | `specs/milky_way_tour.json` | `star_tour` | Milky Way overview, then each star system (stars, planets, orbits) with captions. |
 | `specs/planet_sizes.json` | `size_comparison` | Objects lined up by true size while the camera zooms out. |
 | `specs/solar_motion.json` | `solar_motion` | One continuous shot: the Milky Way, then a zoom onto the Sun as it orbits the galaxy, pulling all 8 planets into spirals, each with a live speed arrow. |
+| `specs/solar_vortex.json` | `solar_vortex` | Close, swooping 3D camera riding with the Sun: planets and the asteroid belt loop into spirals behind it, each planet labelled with its speed. |
 
 ```bash
 pip install -r requirements.txt
