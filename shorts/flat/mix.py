@@ -13,6 +13,7 @@ from ..narration import decode
 TARGET_LUFS = -14.0  # reference Shorts measure -11.7 .. -14.4 LUFS integrated; -14 is YouTube's playback target
 TRUE_PEAK = -1.5
 MUSIC_UNDER_VOICE_DB = 10.0
+SFX_UNDER_VOICE_DB = 6.0  # effects sit under the voice but stay clearly audible
 
 
 def rms_db(x: np.ndarray) -> float:
@@ -20,12 +21,18 @@ def rms_db(x: np.ndarray) -> float:
     return 20 * np.log10(np.sqrt(np.mean(active ** 2)) + 1e-12) if len(active) else -120.0
 
 
-def mix(voice: np.ndarray, music: np.ndarray | None = None, under_db: float = MUSIC_UNDER_VOICE_DB) -> np.ndarray:
+def mix(voice: np.ndarray, music: np.ndarray | None = None, under_db: float = MUSIC_UNDER_VOICE_DB,
+        effects: np.ndarray | None = None, sfx_under_db: float = SFX_UNDER_VOICE_DB) -> np.ndarray:
+    """Music bed `under_db` below the voice; effects are scaled as a whole so their loudness (while sounding) is
+    `sfx_under_db` below the voice, keeping their relative levels."""
     out = voice.copy()
     if music is not None and len(music):
         n = min(len(out), len(music))
         gain = 10 ** ((rms_db(voice) - under_db - rms_db(music[:n])) / 20)
         out[:n] += music[:n] * gain
+    if effects is not None and np.abs(effects).max() > 0:
+        n = min(len(out), len(effects))
+        out[:n] += effects[:n] * 10 ** ((rms_db(voice) - sfx_under_db - rms_db(effects[:n])) / 20)
     return out
 
 

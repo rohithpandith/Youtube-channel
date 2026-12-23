@@ -73,3 +73,37 @@ class Camera2D:
         canvas.translate(fx + dx, fy + dy)
         canvas.scale(zoom, zoom)
         canvas.translate(-fx, -fy)
+
+
+class CameraBeats:
+    """Word-cued camera accents inside a shot, on top of its move: each beat eases to `zoom` (1 = no zoom) around
+    `focus` over `duration` s and holds it; `shake` (px) adds a short decaying jolt. Measured: the camera holds most of
+    the time and makes a small push-in (~10-15%) on the dramatic word, after the labels clear."""
+
+    def __init__(self, beats=()):
+        self.beats = list(beats)
+
+    def transform(self, t: float, width: float, height: float):
+        zoom, fx, fy, dx, dy = 1.0, 0.5, 0.5, 0.0, 0.0
+        for b in self.beats:
+            dt = t - b["_t"]
+            if dt < 0:
+                break
+            p = in_out(dt / b.get("duration", 0.8))
+            if "zoom" in b:
+                bx, by = b.get("focus", (fx, fy))
+                zoom += (b["zoom"] - zoom) * p
+                fx, fy = fx + (bx - fx) * p, fy + (by - fy) * p
+            if b.get("shake") and dt < 0.5:
+                k = b["shake"] * (1 - dt / 0.5) ** 2
+                dx += k * math.sin(dt * 71)
+                dy += k * math.cos(dt * 53)
+        return zoom, fx * width, fy * height, dx, dy
+
+    def apply(self, canvas, t: float, width: float, height: float):
+        if not self.beats:
+            return
+        zoom, fx, fy, dx, dy = self.transform(t, width, height)
+        canvas.translate(fx + dx, fy + dy)
+        canvas.scale(zoom, zoom)
+        canvas.translate(-fx, -fy)

@@ -122,7 +122,7 @@ that circle (the content of a `magnifier`).
 | `bar` | `size`, `value` (0-1), `color` |
 | `arrow` | `to` (end point), `color` |
 | `image` | `path` (your own PNG art, relative to the spec) |
-| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration`, `rim` (coloured back-light edge), `legs` (limb colour; default a cooler neighbouring hue with warm tips), `stride` (steps per second) |
+| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `worried`, `sad`, `angry`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration`, `rim` (coloured back-light edge), `legs` (limb colour; default a cooler neighbouring hue with warm tips), `stride` (steps per second) |
 | `crowd` | `count` copies of the element in `of` (default a `tardigrade`) scattered over `area` `[x0, y0, x1, y1]`, each with its own size (`size`, `spread`) and walking at about `drift` `[vx, vy]`, wrapping round; puts several movers on screen at once |
 | `sun` / `cloud` / `earth` | `size`, `color`, `mood` (optional face); `earth` also `glow` |
 | `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color`, `haze` (far-hill tint) |
@@ -158,6 +158,26 @@ second); about 60% of the frame moves at some point and the camera holds in abou
 crowd, drift or sway besides the hero, keep drifts slow, and do not make every star and speck twinkle. Shading is hue-shifted: `darker` turns toward blue-violet and `lighter` toward warm yellow, so every colour
 gets a 4-5 tone ramp instead of one flat tone. After rendering, the script is checked against the measured hook
 length, sentence length and pace, and any mismatch is printed.
+
+### Choreography: changes on words, camera accents and sound effects
+
+Measured on the long films (e.g. an organ scene): inside one shot, the thing being named changes within ~0.3 s of
+its word (colour, glow, expression, a small action), the camera makes a small push-in on the dramatic word, and a
+sound effect lands on most of these changes (~16-81 hits a minute, median ~33). They are tools, not a formula:
+use them where a line needs it, and leave calm lines calm.
+
+- Element `beats`: a list of `{"at": word, "delay": s, ...}`. Lasting changes ease in over `fade` s and hold:
+  `color`, `mood` (eyes blink through the swap), `scale`, `alpha` (dim), `glow` (a colour, `strength`; `null` to
+  remove). One-off actions: `do` = `pulse` (`repeat`), `shake`, `jump`, `wobble`, `flash`, `spin`, with `amount`
+  and `duration`. A crowd passes its beats to every member. Set `color` on the element for a smooth colour fade.
+- Shot `camera_beats`: `{"at": word, "zoom": 1.1, "focus": [x, y], "duration": 0.8, "shake": px}` on top of the
+  shot's camera; later beats ease from the previous one (`"zoom": 1` pulls back).
+- Sound effects (synthesised, free): `pop`, `tick`, `whoosh`, `thump`, `heartbeat`, `zap`, `sparkle`, `glint`,
+  `splash`, `riser`, `shrink`, `boom`, `swell`. Add `sfx` to an element (plays when it appears), a beat, a camera
+  beat or a transition, or list them on the shot: `"sfx": [{"at": word, "sound": "tick", "delay": 0.2,
+  "gain": -4, "pan": 0.3}]`. Element sounds pan with their position. The effects sit `sfx_under_db` (spec,
+  default 6) under the voice.
+- Moods for faces: `happy`, `surprised`, `worried`, `sad`, `angry`, `sleep`, `dead`.
 
 ## Space Shorts (code-drawn)
 

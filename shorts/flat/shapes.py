@@ -131,8 +131,10 @@ def ground_shadow(canvas, x, y, w, alpha=0.3):
     canvas.drawOval(skia.Rect.MakeXYWH(x - w / 2, y - w * 0.07, w, w * 0.14), paint(SHADOW_TONE, alpha, blur=w * 0.03))
 
 
-def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0), seed: float = 0.0):
-    """Cute face: two dark eyes with glints and a simple mouth. `size` is roughly the face width."""
+def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0), seed: float = 0.0, mouth: bool = True):
+    """Cute face: two dark eyes with glints and a simple mouth. `size` is roughly the face width.
+    Moods: happy, surprised, worried (raised inner brows), sad (heavy half-closed lids), angry, dead, sleep, eyes
+    (no mouth) and neutral."""
     eye_r = size * 0.11
     if mood == "sleep":
         for side in (-1, 1):
@@ -145,13 +147,35 @@ def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0
         return
     open_ = motion.blink(t, phase=seed)
     gx, gy = look[0] * eye_r * 0.35, look[1] * eye_r * 0.35
+    if mood == "sad":
+        gy += eye_r * 0.3
+    if mood == "surprised":
+        eye_r *= 1.15
     for side in (-1, 1):
         ex, ey = x + side * size * 0.24, y - size * 0.06
+        canvas.save()
+        if mood == "sad":  # heavy upper lid: only the lower part of the eye shows, the lid edge tilts down outward
+            lid = skia.Path()
+            lid.moveTo(ex - eye_r * 1.4, ey - eye_r * (0.05 + 0.25 * side))
+            lid.lineTo(ex + eye_r * 1.4, ey - eye_r * (0.05 - 0.25 * side))
+            lid.lineTo(ex + eye_r * 1.4, ey + eye_r * 2)
+            lid.lineTo(ex - eye_r * 1.4, ey + eye_r * 2)
+            lid.close()
+            canvas.clipPath(lid, doAntiAlias=True)
         canvas.drawOval(skia.Rect.MakeXYWH(ex - eye_r + gx, ey - eye_r * open_ + gy, 2 * eye_r, 2 * eye_r * max(open_, 0.12)),
                         paint("#1b1235"))
         if open_ > 0.6:
-            canvas.drawCircle(ex + gx - eye_r * 0.35, ey + gy - eye_r * 0.35, eye_r * 0.32, paint("#ffffff", 0.9))
+            canvas.drawCircle(ex + gx - eye_r * 0.35, ey + gy - eye_r * (0.0 if mood == "sad" else 0.35), eye_r * 0.32,
+                              paint("#ffffff", 0.9))
+        canvas.restore()
+        if mood in ("worried", "sad", "angry"):  # brows: inner ends up = worried/sad, down = angry
+            tilt = (-1 if mood == "angry" else 1) * eye_r * 0.45
+            by = ey - eye_r * (1.55 if mood != "sad" else 0.75)
+            canvas.drawLine(ex - side * eye_r * 0.1, by - tilt, ex + side * eye_r * 1.05, by + tilt * 0.4,
+                            paint("#1b1235", stroke=size * 0.04))
         canvas.drawOval(skia.Rect.MakeXYWH(ex - eye_r * 1.1, ey + eye_r * 1.6, eye_r * 2.2, eye_r * 1.0), paint("#ff6f91", 0.35))
+    if not mouth:
+        return
     mx, my, w = x, y + size * 0.2, size * 0.22
     mouth = skia.Path()
     if mood == "happy":
@@ -160,7 +184,7 @@ def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0
         canvas.drawPath(mouth, paint("#1b1235", stroke=size * 0.045))
     elif mood == "surprised":
         canvas.drawOval(skia.Rect.MakeXYWH(mx - w * 0.35, my - w * 0.2, w * 0.7, w * 0.9), paint("#1b1235"))
-    elif mood == "worried":
+    elif mood in ("worried", "sad", "angry"):
         mouth.moveTo(mx - w * 0.8, my + w * 0.35)
         mouth.quadTo(mx, my - w * 0.45, mx + w * 0.8, my + w * 0.35)
         canvas.drawPath(mouth, paint("#1b1235", stroke=size * 0.045))
@@ -300,10 +324,17 @@ def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mo
         snout = skia.Path()
         snout.addCircle(hx + L * 0.11, H * 0.08, H * 0.15)
         shade(canvas, snout, lighter(color, 0.08), amount=0.15)
-        open_mouth = mood == "surprised"
-        canvas.drawOval(skia.Rect.MakeXYWH(hx + L * 0.135, H * (0.02 if open_mouth else 0.05),
-                                           H * 0.1, H * (0.16 if open_mouth else 0.08)), paint(ink))
-        face(canvas, hx - L * 0.06, -H * 0.12, H * 0.95, mood if mood in ("dead", "sleep") else "eyes", t, (0.4, 0.0), seed)
+        if mood in ("worried", "sad", "angry"):  # small downturned mouth on the snout
+            frown = skia.Path()
+            mx0, my0 = hx + L * 0.135, H * 0.13
+            frown.moveTo(mx0, my0)
+            frown.quadTo(mx0 + H * 0.06, my0 - H * 0.07, mx0 + H * 0.12, my0)
+            canvas.drawPath(frown, paint(ink, stroke=H * 0.035))
+        else:
+            open_mouth = mood == "surprised"
+            canvas.drawOval(skia.Rect.MakeXYWH(hx + L * 0.135, H * (0.02 if open_mouth else 0.05),
+                                               H * 0.1, H * (0.16 if open_mouth else 0.08)), paint(ink))
+        face(canvas, hx - L * 0.06, -H * 0.12, H * 0.95, mood, t, (0.4, 0.0), seed, mouth=False)
         canvas.restore()
     if curl > 0:
         r = size * 0.26 * curl

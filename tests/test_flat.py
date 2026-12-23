@@ -204,3 +204,51 @@ def test_shading_shifts_hue_cool_in_shadow_and_warm_in_light():
     base = hue("#ff5c8a")
     assert (base - hue(shapes.darker("#ff5c8a", 0.4))) % 360 > 10      # pink turns toward violet
     assert (hue(shapes.lighter("#ff5c8a", 0.4)) - base) % 360 > 5     # and toward orange in the light
+
+
+def test_beats_change_colour_mood_and_play_actions_on_words(tmp_path):
+    spec = {"scenes": [{"text": "The heart works and then the heart fails.", "shots": [{
+        "camera_beats": [{"at": "fails.", "zoom": 1.15, "focus": [0.5, 0.6], "sfx": "whoosh"}],
+        "sfx": [{"at": "works", "sound": "heartbeat"}],
+        "elements": [{"type": "character", "color": "#7a4cff", "mood": "happy", "sfx": "pop", "beats": [
+            {"at": "heart", "color": "#ff3d6e", "fade": 0.3, "sfx": "pop"},
+            {"at": "fails.", "mood": "sad", "do": "shake", "glow": "#ff2244"}]}]}]}]}
+    timeline, samples = explainer.build(spec, tmp_path, tts=fake_tts, music=False)
+    shot = timeline.views[0].shot
+    e = shot["elements"][0]
+    fails = 2.1  # fake_tts: word 7
+    assert [round(b["_t"], 2) for b in e["_beats"]] == [0.3, fails]
+    before, _ = explainer.beat_state(e, 0.1, 100)
+    lit, _ = explainer.beat_state(e, 1.0, 100)
+    blink, _ = explainer.beat_state(e, fails + 0.05, 100)
+    sad, fx = explainer.beat_state(e, fails + 0.2, 100)
+    assert before["color"] == "#7a4cff" and lit["color"] == "#ff3d6e"
+    assert blink["mood"] == "sleep" and sad["mood"] == "sad" and before["mood"] == "happy"
+    assert fx["dx"] != 0 and fx["glow"] == "#ff2244"
+    assert [s[1] for s in timeline.sounds] == ["pop", "pop", "heartbeat", "whoosh"]
+    zoom = lambda t: timeline.views[0].beats.transform(t, 100, 100)[0]
+    assert zoom(fails - 0.1) == 1.0 and zoom(fails + 2) == pytest.approx(1.15)
+    with_fx = explainer.build(spec, tmp_path, tts=fake_tts, music=False)[1]
+    spec["scenes"][0]["shots"][0] = {"elements": [{"type": "character"}]}
+    plain = explainer.build(spec, tmp_path, tts=fake_tts, music=False)[1]
+    assert np.abs(with_fx - plain).max() > 0.01
+    canvas = skia.Surface(200, 300).getCanvas()
+    for t in (0.0, 0.4, fails + 0.1, fails + 1):
+        timeline.views[0].draw(canvas, t)
+
+
+def test_unknown_sound_and_beat_action_are_rejected(tmp_path):
+    shot = lambda e: {"scenes": [{"text": "Hello there.", "shots": [{"elements": [e]}]}]}
+    with pytest.raises(ValueError, match="Unknown sound"):
+        explainer.build(shot({"type": "ball", "sfx": "kaboom"}), tmp_path, tts=fake_tts, music=False)
+    with pytest.raises(ValueError, match="Unknown beat action"):
+        explainer.build(shot({"type": "ball", "beats": [{"at": "there.", "do": "dance"}]}), tmp_path, tts=fake_tts, music=False)
+
+
+def test_every_sound_effect_is_finite_and_audible():
+    from shorts.flat import sfx
+    for name in sfx.SOUNDS:
+        x = sfx.sound(name)
+        assert np.isfinite(x).all() and 0.1 < np.abs(x).max() < 3, name
+    out = sfx.track([(0.1, "pop", 0, -1.0)], RATE)
+    assert np.abs(out[:, 0]).max() > 10 * np.abs(out[:, 1]).max()

@@ -13,9 +13,12 @@ from ..draw import HEIGHT, WIDTH
 from ..narration import speak
 from ..render import Timeline, View
 from ..story import _norm, plain_text, shot_starts
-from . import mix, motion, shapes, style, transitions, ui
+from ..draw import hex_rgb
+from . import mix, motion, sfx, shapes, style, transitions, ui
 
 FADE_OUT = 0.6
+ACTIONS = ("pulse", "shake", "jump", "wobble", "flash", "spin")
+ACTION_LENGTH = {"pulse": 0.5, "shake": 0.5, "jump": 0.55, "wobble": 0.7, "flash": 0.6, "spin": 0.8}
 
 
 def cue_time(words, word: str, after: float = 0.0) -> float:
@@ -32,11 +35,75 @@ def _xy(e, key="pos", default=(0.5, 0.5)):
     return x * WIDTH, y * HEIGHT
 
 
+def _hex(c) -> str:
+    r, g, b = hex_rgb(c) if isinstance(c, str) else c
+    return "#%02x%02x%02x" % tuple(max(0, min(255, round(v * 255))) for v in (r, g, b))
+
+
+def beat_state(e: dict, t: float, size: float):
+    """Apply an element's word-cued `beats` at time t: returns (element with colour/mood swapped, effects dict).
+
+    Lasting changes (`color`, `mood`, `scale`, `alpha`, `glow`) ease in over `fade` s and hold until a later beat
+    changes them; `do` actions (pulse, shake, jump, wobble, flash, spin) play once over `duration` s."""
+    fx = {"scale": 1.0, "dx": 0.0, "dy": 0.0, "rotate": 0.0, "alpha": 1.0, "glow": None, "glow_k": 0.0, "flash": 0.0}
+    color, mood, scale, alpha = e.get("color"), e.get("mood"), 1.0, 1.0
+    for b in e["_beats"]:
+        dt = t - b["_t"]
+        if dt < 0:
+            break
+        p = motion.in_out(dt / b.get("fade", 0.4))
+        if "color" in b:
+            new = style.color(b["color"])
+            color = _hex(shapes.mix(style.color(color), new, p)) if color and p < 1 else new
+        if "mood" in b:
+            mood = "sleep" if dt < 0.1 and b["mood"] not in ("sleep", "dead") else b["mood"]  # a blink hides the swap
+        if "scale" in b:
+            scale += (b["scale"] - scale) * p
+        if "alpha" in b:
+            alpha += (b["alpha"] - alpha) * p
+        if "glow" in b:
+            if b["glow"]:
+                fx["glow"], fx["glow_k"] = style.color(b["glow"]), p * b.get("strength", 0.6)
+            else:
+                fx["glow_k"] *= 1 - p
+        act = b.get("do")
+        if act:
+            d = b.get("duration", ACTION_LENGTH[act])
+            q = dt / d
+            if q < 1:
+                if act == "pulse":
+                    fx["scale"] *= 1 + b.get("amount", 0.12) * abs(math.sin(math.pi * q * b.get("repeat", 1)))
+                elif act == "shake":
+                    fx["dx"] += size * b.get("amount", 0.04) * math.sin(2 * math.pi * 7 * dt) * (1 - q)
+                elif act == "jump":
+                    fx["dy"] -= size * b.get("amount", 0.3) * 4 * q * (1 - q)
+                elif act == "wobble":
+                    fx["rotate"] += b.get("amount", 9) * math.sin(2 * math.pi * 3 * dt) * (1 - q)
+                elif act == "flash":
+                    fx["flash"] = max(fx["flash"], (1 - q) ** 2 * min(1.0, dt / 0.06))
+                    fx["flash_color"] = style.color(b.get("flash_color"), "#ffffff")
+                elif act == "spin":
+                    fx["rotate"] += 360 * motion.in_out(q)
+    if fx["flash"] and color:
+        color = _hex(shapes.mix(style.color(color), fx["flash_color"], 0.55 * fx["flash"]))
+    fx["scale"] *= scale
+    fx["alpha"] = alpha
+    out = dict(e, _beats=())
+    if color:
+        out["color"] = color
+    if mood:
+        out["mood"] = mood
+    return out, fx
+
+
 def draw_element(canvas, e: dict, t: float):
     """Draw one element at shot-local time t (its timing fields are already resolved to shot-local seconds)."""
     start, end, kind = e.get("_start", 0.0), e.get("_end"), e["type"]
     if t < start or (end is not None and t > end):
         return
+    fx = None
+    if e.get("_beats") and kind != "crowd":
+        e, fx = beat_state(e, t, e.get("size", 0.2) * WIDTH)
     if kind == "crowd":
         for m in e["_members"]:
             draw_element(canvas, m, t)
@@ -73,9 +140,19 @@ def draw_element(canvas, e: dict, t: float):
         layer = skia.Paint()
         layer.setImageFilter(skia.ImageFilters.Blur(blur, blur))
         canvas.saveLayer(None, layer)
+    if fx and fx["alpha"] < 1:
+        canvas.saveLayerAlpha(None, int(255 * max(0.0, fx["alpha"])))
     canvas.save()
     canvas.translate(x, y)
     canvas.scale(s, s)
+    if fx:
+        canvas.translate(fx["dx"], fx["dy"])
+        canvas.scale(fx["scale"], fx["scale"])
+        canvas.rotate(fx["rotate"])
+        if fx["glow_k"] > 0.01:
+            shapes.halo(canvas, 0, 0, size * 0.45, fx["glow"], fx["glow_k"], 2.0)
+        if fx["flash"] > 0.01:
+            shapes.halo(canvas, 0, 0, size * 0.45, fx["flash_color"], 0.7 * fx["flash"], 1.8)
     if e.get("squash") and "_move_start" in e:  # squash-and-stretch on landing: the squash sells the weight
         dt = t - e["_move_start"] - e.get("move_duration", 1.0)
         if dt >= 0:
@@ -174,6 +251,8 @@ def draw_element(canvas, e: dict, t: float):
     else:
         raise ValueError(f"Unknown element type {kind!r}")
     canvas.restore()
+    if fx and fx["alpha"] < 1:
+        canvas.restore()
     if blur:
         canvas.restore()
     canvas.restore()
@@ -196,7 +275,7 @@ def crowd_members(e: dict) -> list[dict]:
     """Expand a `crowd` into `count` copies of its `of` element scattered over `area` [x0, y0, x1, y1], each with its
     own size, seed and drift, so several things move at once (measured: ~2-3 independent movers per 2.5 s)."""
     x0, y0, x1, y1 = e.get("area", (0.0, 0.3, 1.0, 0.8))
-    base = {k: v for k, v in e.items() if k not in ("type", "of", "count", "area", "pos", "size", "drift", "spread")}
+    base = {k: v for k, v in e.items() if k not in ("type", "of", "count", "area", "pos", "size", "drift", "spread", "sfx")}
     base.update(e.get("of", {"type": "tardigrade"}))
     n, size, spread = e.get("count", 5), e.get("size", 0.12), e.get("spread", 0.35)
     vx, vy = e.get("drift", (0.04, 0.0))
@@ -226,6 +305,7 @@ class FlatShotView(View):
         self.camera = motion.Camera2D(shot.get("camera", "static"), duration, shot.get("zoom_rate", 0.06),
                                       shot.get("pan_rate", 0.05), tuple(shot.get("direction", (1, 0))),
                                       tuple(shot.get("focus", (0.5, 0.5))))
+        self.beats = motion.CameraBeats(shot.get("_camera_beats", ()))
 
     def draw(self, canvas, t):
         shot = self.shot
@@ -238,12 +318,14 @@ class FlatShotView(View):
         if shot.get("stars"):
             canvas.save()
             self.camera.apply(canvas, t, WIDTH, HEIGHT)
+            self.beats.apply(canvas, t, WIDTH, HEIGHT)
             shapes.stars(canvas, WIDTH, HEIGHT, t)
             canvas.restore()
         for e in shot.get("elements", []):
             canvas.save()
             if not fixed(e):
                 self.camera.apply(canvas, t, WIDTH, HEIGHT)
+                self.beats.apply(canvas, t, WIDTH, HEIGHT)
             draw_element(canvas, e, t)
             canvas.restore()
         if shot.get("particles"):
@@ -292,13 +374,38 @@ class ExplainerTimeline(Timeline):
             canvas.drawRect(skia.Rect.MakeWH(WIDTH, HEIGHT), skia.Paint(Color=skia.Color4f(0, 0, 0, 1 - max(fade, 0)).toColor()))
 
 
+def _sounds(spec, t: float, pan: float = 0.0) -> list[tuple]:
+    """`sfx` field ("pop", {"sound": "pop", "gain": -3, "offset": 0.1, "pan": 0.4} or a list) -> timed events."""
+    out = []
+    for s in spec if isinstance(spec, list) else [spec] if spec else []:
+        s = {"sound": s} if isinstance(s, str) else s
+        sfx.check(s["sound"])
+        out.append((t + s.get("offset", 0.0), s["sound"], s.get("gain", 0.0), s.get("pan", pan)))
+    return out
+
+
+def _cue(item: dict, local, default: float = 0.0) -> float:
+    """Shot-local time of a beat/sound: its `at` word (if any) plus `delay` seconds."""
+    return (local(item["at"]) if item.get("at") else default) + item.get("delay", 0.0)
+
+
 def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
-    """Copy a shot with element cue words turned into shot-local seconds."""
+    """Copy a shot with element cue words turned into shot-local seconds, and collect its sound effects."""
     shot = {**shot, "elements": [dict(e) for e in shot.get("elements", [])]}
+    local = lambda w: cue_time(words, w, shot_start) - shot_start
+    sounds = _sounds((shot.get("transition") or {}).get("sfx") if isinstance(shot.get("transition"), dict) else None, 0.0)
+    for s in shot.get("sfx", []):
+        sounds += _sounds({k: v for k, v in s.items() if k not in ("at", "delay")}, _cue(s, local))
+    beats = []
+    for b in shot.get("camera_beats", []):
+        if "zoom" not in b and "shake" not in b:
+            raise ValueError("A camera beat needs `zoom` and/or `shake`")
+        beats.append({**b, "_t": _cue(b, local)})
+        sounds += _sounds(b.get("sfx"), beats[-1]["_t"])
+    shot["_camera_beats"] = sorted(beats, key=lambda b: b["_t"])
     for e in shot["elements"]:
         if e.get("type") not in ELEMENT_TYPES:
             raise ValueError(f"Unknown element type {e.get('type')!r}; choose one of: {', '.join(ELEMENT_TYPES)}")
-        local = lambda w: cue_time(words, w, shot_start) - shot_start
         e["_start"] = local(e["at"]) if e.get("at") else e.get("delay", 0.0)
         if e.get("until"):
             e["_end"] = cue_time(words, e["until"], shot_start + e["_start"] + 1e-3) - shot_start
@@ -308,8 +415,19 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
             e["_curl_start"] = local(e["curl_at"])
         if e["type"] == "image":
             e["_image"] = skia.Image.open(str(root / e["path"]))
+        pan = (e.get("pos", (0.5, 0.5))[0] - 0.5) * 0.8
+        sounds += _sounds(e.get("sfx"), e["_start"], pan)
+        if e.get("beats"):
+            e["_beats"] = []
+            for b in e["beats"]:
+                if b.get("do") and b["do"] not in ACTIONS:
+                    raise ValueError(f"Unknown beat action {b['do']!r}; choose one of: {', '.join(ACTIONS)}")
+                e["_beats"].append({**b, "_t": _cue(b, local, e["_start"])})
+                sounds += _sounds(b.get("sfx"), e["_beats"][-1]["_t"], pan)
+            e["_beats"].sort(key=lambda b: b["_t"])
         if e["type"] == "crowd":
             e["_members"] = _resolve({"elements": crowd_members(e)}, words, shot_start, root)["elements"]
+    shot["_sfx"] = sounds
     return shot
 
 
@@ -318,7 +436,7 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
     voice, rate, pitch = spec.get("voice", "en-US-GuyNeural"), spec.get("rate", "+10%"), spec.get("pitch", "+0Hz")
     gap = spec.get("gap", 0.15)
     caption = {**style.CAPTION, **spec.get("caption", {})}
-    views, phrases, hidden, clips, t = [], [], [], [], 0.0
+    views, phrases, hidden, clips, sounds, t = [], [], [], [], [], 0.0
     for n, scene in enumerate(spec["scenes"]):
         speech = tts(plain_text(scene["text"]), voice, rate, pitch)
         duration = speech.duration + gap + scene.get("hold", 0.0)
@@ -333,7 +451,9 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
         cuts = shot_starts(shots, speech.words, 0.0)
         for k, (shot, start) in enumerate(cuts):
             end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
-            views.append(FlatShotView(_resolve(shot, speech.words, start, root), end - start))
+            resolved = _resolve(shot, speech.words, start, root)
+            sounds += [(t + start + at, *rest) for at, *rest in resolved["_sfx"] if at < end - start]
+            views.append(FlatShotView(resolved, end - start))
         t += duration
     timeline = ExplainerTimeline(views, phrases, hidden, caption)
 
@@ -343,4 +463,7 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
         i = int(start * RATE)
         voice_track[i:i + len(samples)] += samples[: total - i]
     pad = ambient_pad(total / RATE, timeline.transition_times())[:total] if music and spec.get("music", True) else None
-    return timeline, mix.normalize(mix.mix(voice_track, pad, spec.get("music_under_db", mix.MUSIC_UNDER_VOICE_DB)))
+    effects = sfx.track(sounds, total) if sounds else None
+    timeline.sounds = sorted(sounds)
+    return timeline, mix.normalize(mix.mix(voice_track, pad, spec.get("music_under_db", mix.MUSIC_UNDER_VOICE_DB),
+                                           effects, spec.get("sfx_under_db", mix.SFX_UNDER_VOICE_DB)))
