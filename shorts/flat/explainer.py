@@ -159,7 +159,7 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
         local = lambda w: cue_time(words, w, shot_start) - shot_start
         e["_start"] = local(e["at"]) if e.get("at") else e.get("delay", 0.0)
         if e.get("until"):
-            e["_end"] = local(e["until"])
+            e["_end"] = cue_time(words, e["until"], shot_start + e["_start"] + 1e-3) - shot_start
         if e.get("to") and e["type"] != "arrow":
             e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
         if e["type"] == "image":
