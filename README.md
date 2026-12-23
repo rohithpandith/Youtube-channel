@@ -107,13 +107,17 @@ drawn in order. Positions are fractions of the frame, sizes fractions of its wid
 | `ball` / `blob` | `size`, `color`, `glow`, `face` (a mood) |
 | `box` | `size`, `height`, `color` |
 | `pill` / `tag` | `text`, `color`, `sub` (pill only) |
-| `counter` | `value`, `format` (e.g. `"{:,.0f} km"`) |
+| `counter` | `value`, `from` (start value), `format` (e.g. `"{:,.0f} km"`) |
 | `bar` | `size`, `value` (0-1), `color` |
 | `arrow` | `to` (end point), `color` |
 | `image` | `path` (your own PNG art, relative to the spec) |
+| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration` |
+| `sun` / `cloud` / `earth` | `size`, `color`, `mood` (optional face); `earth` also `glow` |
+| `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color` |
+| `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color` |
 
 Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +
-`move_duration` (glide), `bob` (float amplitude in px), `spin` (degrees/s) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
+`move_duration` (glide), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
 whose words are already on screen (the title). After rendering, the script is checked against the measured hook
 length, sentence length and pace, and any mismatch is printed.
 

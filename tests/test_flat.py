@@ -101,3 +101,16 @@ def test_style_lookups():
 def test_make_explainer_help():
     out = subprocess.run([sys.executable, str(ROOT / "make_explainer.py"), "--help"], capture_output=True, text=True)
     assert out.returncode == 0 and "--spec" in out.stdout
+
+
+def test_props_render_and_uncued_elements_start_full_size(tmp_path):
+    props = [{"type": k, "pos": [0.5, 0.5], "size": 0.3} for k in explainer.PROPS]
+    props.append({"type": "tardigrade", "pos": [0.5, 0.5], "size": 0.4, "curl": [0, 1], "curl_at": "dry"})
+    spec = {"scenes": [{"text": "Water bears dry out fast.", "elements": props}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
+    assert timeline.views[0].shot["elements"][-1]["_curl_start"] == pytest.approx(0.3 * 2)
+    out = render(timeline, str(tmp_path / "props.png"), scale=0.25, still=1.0)
+    assert out.stat().st_size > 5_000
+    canvas = skia.Surface(64, 64).getCanvas()
+    for e in props[:-1]:
+        explainer.draw_element(canvas, e, 0.0)  # no cue word: drawn at full size on the first frame

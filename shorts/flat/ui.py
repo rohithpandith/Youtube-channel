@@ -78,11 +78,11 @@ def tag(canvas, text: str, x: float, y: float, color: str = "#f39a1e", size: flo
 
 
 def counter(canvas, x, y, value: float, t: float, start: float = 0.0, duration: float = 1.2, fmt: str = "{:,.0f}",
-            size: float = 96, color: str = "#ffffff", outline: str = "#1b1235"):
-    """Number that counts up from 0 to `value` with an ease-out, then holds."""
+            size: float = 96, color: str = "#ffffff", outline: str = "#1b1235", start_value: float = 0.0):
+    """Number that counts from `start_value` to `value` with an ease-out, then holds."""
     if t < start:
         return
-    v = value * motion.out_back(clamp01((t - start) / duration), 0.0)
+    v = start_value + (value - start_value) * motion.out_back(clamp01((t - start) / duration), 0.0)
     _string(canvas, fmt.format(v), x, y + size * 0.36, round_font(size, 900), color, outline, size * 0.14)
 
 

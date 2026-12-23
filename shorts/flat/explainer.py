@@ -45,14 +45,19 @@ def draw_element(canvas, e: dict, t: float):
     size = e.get("size", 0.2) * WIDTH
     color = style.color(e.get("color"), style.ACCENTS["yellow"])
     kind = e["type"]
-    popped = kind in ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", True)
+    cued = bool(e.get("at") or e.get("delay"))
+    popped = kind in PROPS + ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", cued)
+    label_t = t if e.get("pop", cued) else 1e9
     s = motion.pop(t, start) if popped else 1.0
     if s <= 0:
         return
     canvas.save()
     canvas.translate(x, y)
     canvas.scale(s, s)
-    canvas.rotate(e.get("spin", 0.0) * t)
+    canvas.rotate(e.get("spin", 0.0) * t + e.get("rotate", 0.0))
+    if e.get("flip"):
+        canvas.scale(-1, 1)
+    tint = lambda default: style.color(e.get("color"), default)
     if kind == "character":
         shapes.character(canvas, 0, 0, size, color, e.get("mood", "happy"), t, e.get("seed", 0), e.get("wave", False),
                          tuple(e.get("look", (0, 0))))
@@ -74,15 +79,39 @@ def draw_element(canvas, e: dict, t: float):
         outline = style.color(e.get("outline"), style.DEFAULT_TITLE_OUTLINE)
         ui.title_card(canvas, e["lines"], 0, 0, e.get("text_size", style.TITLE["size"]), outline=outline, t=t, start=start)
     elif kind == "pill":
-        ui.pill(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["crimson"]), e.get("text_size", 48), t,
+        ui.pill(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["crimson"]), e.get("text_size", 48), label_t,
                 start, sub=e.get("sub"))
     elif kind == "tag":
-        ui.tag(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["orange"]), e.get("text_size", 34), t, start)
+        ui.tag(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["orange"]), e.get("text_size", 34), label_t, start)
     elif kind == "counter":
         ui.counter(canvas, 0, 0, e["value"], t, start, e.get("duration", 1.2), e.get("format", "{:,.0f}"),
-                   e.get("text_size", 96), style.color(e.get("color"), "#ffffff"))
+                   e.get("text_size", 96), style.color(e.get("color"), "#ffffff"), start_value=e.get("from", 0.0))
     elif kind == "bar":
         ui.bar(canvas, -size / 2, 0, size, e.get("thickness", 30), e["value"], color, t, start)
+    elif kind == "tardigrade":
+        a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
+        p = motion.in_out((t - e.get("_curl_start", 0.0)) / e.get("curl_duration", 0.8))
+        shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0))
+    elif kind == "drop":
+        shapes.drop(canvas, 0, 0, size, tint("#38b6ff"))
+    elif kind == "sun":
+        shapes.sun(canvas, 0, 0, size, tint("#ffd23f"), t, e.get("mood"))
+    elif kind == "cloud":
+        shapes.cloud(canvas, 0, 0, size, tint("#c9b8f5"), t, e.get("mood"), e.get("seed", 0))
+    elif kind == "landscape":
+        shapes.landscape(canvas, 0, 0, size, tint("#38b549"), t, e.get("seed", 0))
+    elif kind == "earth":
+        shapes.earth(canvas, 0, 0, size, tint("#2f6fe0"), t, e.get("mood"), e.get("glow", 0.5))
+    elif kind == "ruler":
+        shapes.ruler(canvas, 0, 0, size, tint("#ffd23f"), t)
+    elif kind == "snowflake":
+        shapes.snowflake(canvas, 0, 0, size, tint("#e8f7ff"), t)
+    elif kind == "satellite":
+        shapes.satellite(canvas, 0, 0, size, tint("#d9dde8"), t)
+    elif kind == "lander":
+        shapes.lander(canvas, 0, 0, size, tint("#c9ced9"), t)
+    elif kind == "moss":
+        shapes.moss(canvas, 0, 0, size, tint("#4caf50"), t, e.get("seed", 0))
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
@@ -93,12 +122,15 @@ def draw_element(canvas, e: dict, t: float):
     canvas.restore()
 
 
+PROPS = ("tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler")
+
+
 def fixed(e: dict) -> bool:
     """Screen-fixed elements ignore the camera move (titles by default), so they never drift off-frame."""
     return e.get("fixed", e["type"] == "title")
 
 
-ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image")
+ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image") + PROPS
 
 
 class FlatShotView(View):
@@ -161,6 +193,8 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
             e["_end"] = cue_time(words, e["until"], shot_start + e["_start"] + 1e-3) - shot_start
         if e.get("to") and e["type"] != "arrow":
             e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
+        if e.get("curl_at"):
+            e["_curl_start"] = local(e["curl_at"])
         if e["type"] == "image":
             e["_image"] = skia.Image.open(str(root / e["path"]))
     return shot

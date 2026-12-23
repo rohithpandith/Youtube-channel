@@ -24,7 +24,9 @@ def font(size: float, weight: str = "regular") -> skia.Font:
     return f
 
 
-def hex_rgb(value: str) -> tuple[float, float, float]:
+def hex_rgb(value) -> tuple[float, float, float]:
+    if not isinstance(value, str):
+        return tuple(value)
     value = value.lstrip("#")
     return tuple(int(value[i : i + 2], 16) / 255 for i in (0, 2, 4))
 
