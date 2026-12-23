@@ -141,3 +141,26 @@ def test_callout_and_microscope_elements_render(tmp_path):
     timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
     out = render(timeline, str(tmp_path / "zoom.png"), scale=0.25, still=0.8)
     assert out.stat().st_size > 5_000
+
+
+@pytest.mark.parametrize("kind", [k for k in explainer.transitions.TYPES if k != "cut"])
+def test_transitions_blend_two_shots(tmp_path, kind):
+    tr = {"type": kind, "hold": True} if kind == "inset" else kind
+    spec = {"scenes": [{"text": "One two three four five six.", "shots": [
+        {"background": "midnight", "elements": [{"type": "ball", "pos": [0.5, 0.5], "size": 0.4, "color": "rose"}]},
+        {"at": "four", "background": "sunny", "transition": tr, "elements": [
+            {"type": "ball", "pos": [0.5, 0.5], "size": 0.3, "color": "neon"},
+            {"type": "focus", "pos": [0.5, 0.5], "size": 0.4, "fixed": True}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
+    d = explainer.transitions.DURATIONS[kind]
+    frames = []
+    for name, at in (("mid", 0.9 + d / 2), ("after", 0.9 + d + 0.3)):
+        out = render(timeline, str(tmp_path / f"{name}.png"), scale=0.2, still=at)
+        frames.append(np.asarray(skia.Image.open(str(out)).toarray(), dtype=float))
+    assert np.abs(frames[0] - frames[1]).mean() > 1.0
+
+
+def test_unknown_transition_is_rejected(tmp_path):
+    spec = {"scenes": [{"text": "Hi there.", "transition": "spin"}]}
+    with pytest.raises(ValueError, match="Unknown transition"):
+        explainer.build(spec, tmp_path, tts=fake_tts)

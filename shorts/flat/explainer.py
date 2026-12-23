@@ -13,7 +13,7 @@ from ..draw import HEIGHT, WIDTH
 from ..narration import speak
 from ..render import Timeline, View
 from ..story import _norm, plain_text, shot_starts
-from . import mix, motion, shapes, style, ui
+from . import mix, motion, shapes, style, transitions, ui
 
 FADE_OUT = 0.6
 
@@ -129,6 +129,8 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "magnifier":
         tx, ty = _xy(e, "target") if e.get("target") else (None, None)
         shapes.magnifier(canvas, 0, 0, size, tint("#ffffff"), None if tx is None else ((tx - x) / s, (ty - y) / s), t)
+    elif kind == "focus":
+        shapes.focus(canvas, WIDTH, HEIGHT, 0, 0, size, motion.in_out((t - start) / e.get("fade", 0.5)), tint("#05031a"))
     elif kind == "lens":
         shapes.lens(canvas, WIDTH, HEIGHT, 0, 0, size, tint("#2c2560"))
     elif kind == "zap":
@@ -172,7 +174,7 @@ def fixed(e: dict) -> bool:
     return e.get("fixed", e["type"] == "title")
 
 
-ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image", "lens") + PROPS
+ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image", "lens", "focus") + PROPS
 
 
 class FlatShotView(View):
@@ -180,6 +182,7 @@ class FlatShotView(View):
 
     def __init__(self, shot: dict, duration: float):
         self.shot, self.duration = shot, duration
+        self.transition = transitions.parse(shot.get("transition"))
         self.top, self.bottom = style.background(shot.get("background", "night"))
         self.camera = motion.Camera2D(shot.get("camera", "static"), duration, shot.get("zoom_rate", 0.06),
                                       shot.get("pan_rate", 0.05), tuple(shot.get("direction", (1, 0))),
@@ -211,7 +214,7 @@ class FlatShotView(View):
 
 
 class ExplainerTimeline(Timeline):
-    """Hard cuts, no fade-in (the reference Shorts open on the first frame), and short phrase captions."""
+    """Hard cuts by default (a shot may set `transition`), no fade-in, and short phrase captions."""
 
     def __init__(self, views, phrases, hidden: list[tuple[float, float]], caption: dict):
         super().__init__(views, transition=0.0)
@@ -220,7 +223,12 @@ class ExplainerTimeline(Timeline):
 
     def draw(self, canvas, t):
         i = int(np.searchsorted(self.starts, t, side="right") - 1)
-        self.views[i].draw(canvas, t - self.starts[i])
+        local = t - self.starts[i]
+        tr = getattr(self.views[i], "transition", None)
+        if i > 0 and tr and (local < tr["duration"] or (tr["type"] == "inset" and tr.get("hold"))):
+            transitions.draw(canvas, tr, self.views[i - 1], t - self.starts[i - 1], self.views[i], local)
+        else:
+            self.views[i].draw(canvas, local)
         k = int(np.searchsorted(self.phrase_starts, t, side="right")) - 1
         if k >= 0 and not any(a <= t < b for a, b in self.hidden):
             start, end, text = self.phrases[k]

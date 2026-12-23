@@ -647,6 +647,17 @@ def lens(canvas, width, height, x, y, size, rim="#2c2560"):
     canvas.drawCircle(x, y, r, p)
 
 
+def focus(canvas, width, height, x, y, size, amount=1.0, color="#05031a"):
+    """Darken everything but a soft circle of diameter `size` on (x, y): pulls the eye to one subject mid-shot."""
+    if amount <= 0:
+        return
+    r = size / 2
+    p = skia.Paint(AntiAlias=True)
+    p.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y), r * 1.6, [argb(color, 0), argb(color, 0),
+                                                                          argb(color, 0.82 * amount)], [0.0, 0.55, 1.0]))
+    canvas.drawRect(skia.Rect.MakeXYWH(-width * 2, -height * 2, width * 5, height * 5), p)
+
+
 def zap(canvas, x0, y0, x1, y1, color="#ffe500", width=12.0, progress=1.0, t=0.0, seed=0):
     """Zig-zag energy bolt (radiation, electricity) that shoots from (x0, y0) toward (x1, y1)."""
     if progress <= 0:

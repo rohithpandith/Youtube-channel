@@ -129,8 +129,18 @@ that circle (the content of a `magnifier`).
 | `sparkles` | burst of twinkling stars inside `size`; `count` |
 | `heat` | rising heat shimmer of height `size` |
 | `cells` | dim field of drifting cells filling a square of width `size`; `count`, `color` |
+| `focus` | darkens everything outside a soft circle of diameter `size` on its cue word (pull the eye to one subject; use `fixed: true`); `fade`, `color` |
 | `glow` | soft payoff light to bloom behind the hero on its key word; `size`, `color`, `strength`, `spread` |
 | `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color` |
+
+Shots hard-cut by default. A shot may set `transition` (a name, or an object with `type` and options) to blend in
+from the previous shot over its first `duration` seconds; all of these were catalogued from the long-form films:
+`dissolve`, `dip` (through a dark `color`), `flash` (through white), `push` / `whip` (slide out, `direction`
+`left`/`right`/`up`/`down`; `whip` is fast with motion blur), `wipe` (slanted edge, `angle`, lit edge `color`),
+`iris` (circle opening from `focus`), `zoom_through` (camera dives into `focus` on the old shot and lands on the new
+one; `depth`), `inset` (old shot shrinks into a card at `to` with `size`; `hold: true` keeps the card on screen),
+`expand` (new shot grows out of a card at `from`), `doors` (new shot slides in as two halves) and `sweep` (a big
+foreground silhouette of `color` crosses the frame and hides the cut).
 
 Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +
 `move_duration` (glide), `squash` (squash-and-stretch when the glide lands), `blur` (px, depth of field for
