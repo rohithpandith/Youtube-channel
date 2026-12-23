@@ -676,9 +676,12 @@ def highlights(times, m, per_sec, fps, offset):
     def best(series, t, label, n=3):
         series = np.nan_to_num(np.asarray(series, float))
         # 2.5 s window mean
-        w = max(1, int(2.5 / (t[1] - t[0]))) if len(t) > 1 else 1
+        w = min(len(series), max(1, int(2.5 / (t[1] - t[0])))) if len(t) > 1 else 1
         sm = np.convolve(series, np.ones(w) / w, "valid")
         picks = []
+        if not len(sm):
+            out[label] = []
+            return
         for i in np.argsort(-sm):
             ts = t[i]
             if all(abs(ts - p) > 6 for p in picks):
