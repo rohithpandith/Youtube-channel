@@ -90,7 +90,7 @@ def draw_element(canvas, e: dict, t: float):
         ui.bar(canvas, -size / 2, 0, size, e.get("thickness", 30), e["value"], color, t, start)
     elif kind == "tardigrade":
         a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
-        p = motion.in_out((t - e.get("_curl_start", 0.0)) / e.get("curl_duration", 0.8))
+        p = motion.in_out((t - e.get("_curl_start", start)) / e.get("curl_duration", 0.8))
         shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0))
     elif kind == "drop":
         shapes.drop(canvas, 0, 0, size, tint("#38b6ff"))
