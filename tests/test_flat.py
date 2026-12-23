@@ -164,3 +164,15 @@ def test_unknown_transition_is_rejected(tmp_path):
     spec = {"scenes": [{"text": "Hi there.", "transition": "spin"}]}
     with pytest.raises(ValueError, match="Unknown transition"):
         explainer.build(spec, tmp_path, tts=fake_tts)
+
+
+def test_dissolve_after_held_inset_keeps_the_card(tmp_path):
+    spec = {"scenes": [{"text": "One two three four five six seven eight nine ten eleven twelve.", "shots": [
+        {"background": "midnight", "elements": [{"type": "ball", "pos": [0.5, 0.5], "size": 0.4, "color": "rose"}]},
+        {"at": "four", "background": "sunny", "transition": {"type": "inset", "hold": True, "to": [0.5, 0.3]}},
+        {"at": "eight", "background": "ocean", "transition": "dissolve"}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
+    cut = float(timeline.starts[2])
+    before, after = (np.asarray(skia.Image.open(str(render(timeline, str(tmp_path / f"{n}.png"), scale=0.2, still=at)))
+                                .toarray(), dtype=float) for n, at in (("b", cut - 0.02), ("a", cut + 0.02)))
+    assert np.abs(before - after).mean() < 3.0

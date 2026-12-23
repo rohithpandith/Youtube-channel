@@ -52,17 +52,18 @@ def draw_element(canvas, e: dict, t: float):
     s = motion.pop(t, start) if popped else 1.0
     if s <= 0:
         return
+    canvas.save()
+    if e.get("clip"):  # draw only inside a circle, e.g. the content of a magnifier (clips the blur too)
+        cx, cy, cd = e["clip"]
+        circle = skia.Path()
+        circle.addCircle(cx * WIDTH, cy * HEIGHT, cd * WIDTH / 2 * 0.965)
+        canvas.clipPath(circle, doAntiAlias=True)
     blur = e.get("blur", 0.0)
     if blur:  # depth of field for foreground/background layers
         layer = skia.Paint()
         layer.setImageFilter(skia.ImageFilters.Blur(blur, blur))
         canvas.saveLayer(None, layer)
     canvas.save()
-    if e.get("clip"):  # draw only inside a circle, e.g. the content of a magnifier
-        cx, cy, cd = e["clip"]
-        circle = skia.Path()
-        circle.addCircle(cx * WIDTH, cy * HEIGHT, cd * WIDTH / 2 * 0.965)
-        canvas.clipPath(circle, doAntiAlias=True)
     canvas.translate(x, y)
     canvas.scale(s, s)
     if e.get("squash") and "_move_start" in e:  # squash-and-stretch on landing: the squash sells the weight
@@ -163,6 +164,7 @@ def draw_element(canvas, e: dict, t: float):
     canvas.restore()
     if blur:
         canvas.restore()
+    canvas.restore()
 
 
 PROPS = ("glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
@@ -223,14 +225,26 @@ class ExplainerTimeline(Timeline):
         self.phrases, self.hidden, self.caption = phrases, hidden, caption
         self.phrase_starts = [p[0] for p in phrases]
 
+    def _shot(self, i: int):
+        """View i as seen on screen: blended with the shots before it while its transition runs (or holds)."""
+        view, tr = self.views[i], getattr(self.views[i], "transition", None)
+        if i == 0 or not tr:
+            return view
+        old, lag = self._shot(i - 1), float(self.starts[i] - self.starts[i - 1])
+
+        class Blend:
+            top, bottom = view.top, view.bottom
+
+            def draw(_, canvas, local):
+                if local < tr["duration"] or (tr["type"] == "inset" and tr.get("hold")):
+                    transitions.draw(canvas, tr, old, local + lag, view, local)
+                else:
+                    view.draw(canvas, local)
+        return Blend()
+
     def draw(self, canvas, t):
         i = int(np.searchsorted(self.starts, t, side="right") - 1)
-        local = t - self.starts[i]
-        tr = getattr(self.views[i], "transition", None)
-        if i > 0 and tr and (local < tr["duration"] or (tr["type"] == "inset" and tr.get("hold"))):
-            transitions.draw(canvas, tr, self.views[i - 1], t - self.starts[i - 1], self.views[i], local)
-        else:
-            self.views[i].draw(canvas, local)
+        self._shot(i).draw(canvas, t - self.starts[i])
         k = int(np.searchsorted(self.phrase_starts, t, side="right")) - 1
         if k >= 0 and not any(a <= t < b for a, b in self.hidden):
             start, end, text = self.phrases[k]
