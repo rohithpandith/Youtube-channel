@@ -728,7 +728,8 @@ def cmd_measure(a):
             st = content0 if st == "auto" else (info["duration"] / 2 - float(du) / 2 if st == "mid" else float(st))
             segs.append((st, float(du), lb))
     else:
-        segs.append((a.start if a.start is not None else content0, a.duration, a.label or "segment"))
+        st = a.start if a.start is not None else content0
+        segs.append((st, a.duration or info["duration"] - st, a.label or "segment"))
     res = dict(video=a.video, info=info, content_start=content0,
                segments=[measure_segment(a.video, st, du, lb) for st, du, lb in segs])
     # combined: duration-weighted mean of segment metrics
@@ -804,7 +805,7 @@ def main():
     m = sp.add_parser("measure")
     m.add_argument("video")
     m.add_argument("--start", type=float)
-    m.add_argument("--duration", type=float, default=60.0)
+    m.add_argument("--duration", type=float, help="seconds to measure (default: to the end)")
     m.add_argument("--auto-start", action="store_true", help="skip black intro")
     m.add_argument("--segment", action="append", help="start:dur:label, start may be 'auto' or 'mid'")
     m.add_argument("--label")
