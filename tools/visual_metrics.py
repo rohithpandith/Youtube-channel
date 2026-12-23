@@ -787,6 +787,8 @@ def cmd_compare(a):
 def cmd_sheet(a):
     from PIL import Image, ImageDraw
     times = [float(t) for t in a.times.split(",")]
+    info = probe(a.video)
+    set_orientation(info["width"], info["height"])
     tw, th = (A_W, A_H)
     cols = a.cols
     rows = math.ceil(len(times) / cols)
