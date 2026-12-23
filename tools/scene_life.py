@@ -82,7 +82,7 @@ def motion(path, start, dur):
                          float(np.linalg.norm(cam, axis=-1).mean())))
         prev = f
     per, wins = int(FPS * WIN), []
-    for i in range(0, len(rows) - per + 1, per):
+    for i in range(0, len(rows), per):
         r = [x for x in rows[i:i + per] if x is not None]
         if len(r) < per * 0.6:
             continue
