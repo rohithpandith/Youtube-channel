@@ -539,7 +539,10 @@ def particles(canvas, width, height, t=0.0, count=40, color="#ffffff", seed=7, r
 def cracked_ground(canvas, x, y, size, color="#ffb02e", t=0.0, seed=0):
     """Sun-baked cracked earth whose top edge sits on y; `size` is the width. Rows of rounded
     plates grow toward the viewer, separated by dark cracks."""
-    canvas.drawRect(skia.Rect.MakeXYWH(x - size / 2, y, size, size * 3), paint(darker(color, 0.5)))
+    base = skia.Rect.MakeXYWH(x - size / 2, y, size, size * 3)
+    canvas.save()
+    canvas.clipRect(base, doAntiAlias=True)
+    canvas.drawRect(base, paint(darker(color, 0.5)))
     top = y
     for r_ in range(10):
         ch = size * 0.035 * (1.45 ** r_)
@@ -560,3 +563,4 @@ def cracked_ground(canvas, x, y, size, color="#ffb02e", t=0.0, seed=0):
             if under is not None:
                 canvas.drawPath(under, paint(darker(color, 0.25)))
         top += ch
+    canvas.restore()
