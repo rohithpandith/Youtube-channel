@@ -72,10 +72,11 @@ def motion(path, start, dur):
             cam = np.stack([M[0, 0] * gx + M[0, 1] * gy + M[0, 2] - gx, M[1, 0] * gx + M[1, 1] * gy + M[1, 2] - gy], -1)
             res = np.linalg.norm(flow - cam, axis=-1)
             mask = cv2.morphologyEx((res > 0.5).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-            if vert:
-                mask[int(0.62 * h):int(0.8 * h)] = 0
             _, _, st, _ = cv2.connectedComponentsWithStats(mask)
             st = st[1:]
+            if vert:
+                st = st[[not (0.62 * h < s[1] + s[3] / 2 < 0.8 * h) for s in st]]
+                mask[int(0.62 * h):int(0.8 * h)] = 0
             area = st[:, cv2.CC_STAT_AREA] if len(st) else np.zeros(0)
             rows.append((mask.astype(bool), int((area > 0.002 * w * h).sum()), int((area > 0.01 * w * h).sum()),
                          float(res[mask.astype(bool)].mean() / w * FPS) if mask.any() else 0.0,
