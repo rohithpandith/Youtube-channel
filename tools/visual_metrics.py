@@ -64,13 +64,16 @@ def frames(path, start, dur, w, h, fps=None):
            "-vf", vf, "-an", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=w * h * 3 * 4)
     n = w * h * 3
-    while True:
-        buf = p.stdout.read(n)
-        if len(buf) < n:
-            break
-        yield np.frombuffer(buf, np.uint8).reshape(h, w, 3)
-    p.stdout.close()
-    p.wait()
+    try:
+        while True:
+            buf = p.stdout.read(n)
+            if len(buf) < n:
+                break
+            yield np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+    finally:
+        p.stdout.close()
+        p.kill()
+        p.wait()
 
 
 def find_content_start(path, max_scan=60.0):
