@@ -282,6 +282,15 @@ def cloud(canvas, x, y, size, color="#c9b8f5", t=0.0, mood=None, seed=0.0):
     base.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x - size * 0.45, y, size * 0.9, size * 0.2), size * 0.1, size * 0.1))
     path = skia.Op(path, base, skia.PathOp.kUnion_PathOp)
     shade(canvas, path, color, light=(0.0, -1.0), amount=0.18)
+    tops = skia.Path()  # 2-tone volume: lit puffs on top of the tinted base, plus one bright cap
+    for dx, dy, r in ((-0.28, 0.05, 0.2), (-0.05, -0.1, 0.27), (0.22, -0.02, 0.22)):
+        c = skia.Path()
+        c.addCircle(x + dx * size - size * 0.02 + math.sin(t * 0.8 + dx * 9 + seed) * size * 0.006, y + dy * size - size * 0.04,
+                    r * size * 0.82)
+        tops = skia.Op(tops, c, skia.PathOp.kUnion_PathOp)
+    tops = skia.Op(tops, path, skia.PathOp.kIntersect_PathOp)
+    canvas.drawPath(tops, paint(lighter(color, 0.45), 0.9))
+    canvas.drawOval(skia.Rect.MakeXYWH(x - size * 0.2, y - size * 0.3, size * 0.2, size * 0.08), paint(lighter(color, 0.85), 0.8))
     if mood:
         face(canvas, x, y + size * 0.02, size * 0.4, mood, t, seed=seed)
 

@@ -119,10 +119,12 @@ and `elements` drawn in order. Optional lighting and depth: `spotlight` (`true` 
 | `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color`, `haze` (far-hill tint) |
 | `leaf` | big foreground leaf (base at `pos`, pointing up); use `rotate` and place it partly off-frame to frame a shot |
 | `cracked_ground` | sun-baked cracked earth with its top edge at `pos`; `size`, `color` |
+| `glow` | soft payoff light to bloom behind the hero on its key word; `size`, `color`, `strength`, `spread` |
 | `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color` |
 
 Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +
-`move_duration` (glide), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
+`move_duration` (glide), `squash` (squash-and-stretch when the glide lands), `blur` (px, depth of field for
+foreground/background layers; keep blurred foreground in the corners, clear of captions), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
 whose words are already on screen (the title). After rendering, the script is checked against the measured hook
 length, sentence length and pace, and any mismatch is printed.
 

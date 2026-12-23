@@ -2,6 +2,7 @@
 
 Coordinates are fractions of the frame (x of the width, y of the height); sizes are fractions of the width."""
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -51,9 +52,20 @@ def draw_element(canvas, e: dict, t: float):
     s = motion.pop(t, start) if popped else 1.0
     if s <= 0:
         return
+    blur = e.get("blur", 0.0)
+    if blur:  # depth of field for foreground/background layers
+        layer = skia.Paint()
+        layer.setImageFilter(skia.ImageFilters.Blur(blur, blur))
+        canvas.saveLayer(None, layer)
     canvas.save()
     canvas.translate(x, y)
     canvas.scale(s, s)
+    if e.get("squash") and "_move_start" in e:  # squash-and-stretch on landing: the squash sells the weight
+        dt = t - e["_move_start"] - e.get("move_duration", 1.0)
+        if dt >= 0:
+            a = 0.3 * math.exp(-dt * 7) * math.cos(dt * 18)
+            canvas.translate(0, size * 0.25 * a)
+            canvas.scale(1 + a, 1 - a)
     canvas.rotate(e.get("spin", 0.0) * t + e.get("rotate", 0.0))
     if e.get("flip"):
         canvas.scale(-1, 1)
@@ -106,6 +118,8 @@ def draw_element(canvas, e: dict, t: float):
         shapes.cracked_ground(canvas, 0, 0, size, tint("#ffb02e"), t, e.get("seed", 0))
     elif kind == "earth":
         shapes.earth(canvas, 0, 0, size, tint("#1f5bff"), t, e.get("mood"), e.get("glow", 0.6))
+    elif kind == "glow":
+        shapes.halo(canvas, 0, 0, size / 2, tint("#ffffff"), e.get("strength", 0.6), e.get("spread", 2.2))
     elif kind == "ruler":
         shapes.ruler(canvas, 0, 0, size, tint("#ffd23f"), t)
     elif kind == "snowflake":
@@ -124,9 +138,11 @@ def draw_element(canvas, e: dict, t: float):
     else:
         raise ValueError(f"Unknown element type {kind!r}")
     canvas.restore()
+    if blur:
+        canvas.restore()
 
 
-PROPS = ("tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
+PROPS = ("glow", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
          "leaf", "cracked_ground")
 
 

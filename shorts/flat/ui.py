@@ -9,7 +9,7 @@ import skia
 
 from ..draw import WIDTH, argb, clamp01, paint
 from . import motion
-from .shapes import darker, round_font
+from .shapes import darker, lighter, round_font
 
 
 def _string(canvas, s, x, y, f, fill, stroke=None, stroke_w=0.0, shadow=0.0):
@@ -42,6 +42,26 @@ def title_card(canvas, lines: list[str], x: float, y: float, size: float = 120, 
         canvas.restore()
 
 
+def sticker(canvas, rr, color: str, size: float):
+    """Label body lit from the top-left: hard down-right ink drop, top gloss, bottom shade and a faint die-cut rim."""
+    k = size * 0.09
+    canvas.drawRRect(rr.makeOffset(k, k * 1.4), paint(darker(color, 0.55)))
+    canvas.drawRRect(rr, paint(color))
+    canvas.save()
+    canvas.clipRRect(rr, doAntiAlias=True)
+    b = rr.rect()
+    canvas.drawRRect(rr.makeOffset(0, -b.height() * 0.07), paint(darker(color, 0.18)))
+    canvas.drawRRect(rr.makeOffset(0, b.height() * 0.07), paint(color))
+    gloss = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(b.left() + b.height() * 0.3, b.top() + b.height() * 0.1,
+                                                     b.width() - b.height() * 0.6, b.height() * 0.12),
+                                  b.height() * 0.06, b.height() * 0.06)
+    canvas.drawRRect(gloss, paint(lighter(color, 0.55), 0.55))
+    canvas.restore()
+    rim = skia.RRect(rr)
+    rim.inset(k * 0.4, k * 0.4)
+    canvas.drawRRect(rim, paint("#ffffff", 0.16, stroke=k * 0.35))
+
+
 def pill(canvas, text: str, x: float, y: float, color: str = "#e0245e", size: float = 48, t: float = 1e9,
          start: float = 0.0, text_color: str = "#ffffff", sub: str | None = None, sub_color: str | None = None):
     """Rounded, filled label (e.g. 'Blood Circulation'); optional smaller line underneath."""
@@ -54,8 +74,7 @@ def pill(canvas, text: str, x: float, y: float, color: str = "#e0245e", size: fl
     canvas.translate(x, y)
     canvas.scale(s, s)
     rr = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-w / 2, -h / 2, w, h), h / 2, h / 2)
-    canvas.drawRRect(rr.makeOffset(0, size * 0.12), paint(darker(color, 0.35)))
-    canvas.drawRRect(rr, paint(color))
+    sticker(canvas, rr, color, size)
     _string(canvas, text, 0, size * 0.36, f, text_color)
     if sub:
         _string(canvas, sub, 0, h / 2 + size * 1.0, round_font(size * 0.75, 800), sub_color or color)
@@ -72,7 +91,7 @@ def tag(canvas, text: str, x: float, y: float, color: str = "#f39a1e", size: flo
     canvas.save()
     canvas.translate(x, y)
     canvas.scale(s, s)
-    canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-w / 2, -h / 2, w, h), size * 0.2, size * 0.2), paint(color))
+    sticker(canvas, skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-w / 2, -h / 2, w, h), size * 0.2, size * 0.2), color, size)
     _string(canvas, text, 0, size * 0.36, f, "#ffffff")
     canvas.restore()
 
