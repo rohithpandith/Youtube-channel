@@ -89,7 +89,7 @@ master at -14 LUFS with music ~10 dB under the voice. Use your own characters, c
 python make_explainer.py --spec explainers/my_topic.json --still 3
 python make_explainer.py --spec explainers/my_topic.json
 
-# Measure the render and compare it with the reference bands
+# Measure the render and compare it with the reference bands (pip install -r requirements-qa.txt; needs ffmpeg/ffprobe)
 python tools/visual_metrics.py measure output/my_topic.mp4 --label mine --out output/my_topic_metrics.json
 python tools/visual_metrics.py compare output/my_topic_metrics.json --reference shorts/flat/reference/shorts.json
 ```
