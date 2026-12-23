@@ -46,12 +46,13 @@ def beat_state(e: dict, t: float, size: float):
     Lasting changes (`color`, `mood`, `scale`, `alpha`, `glow`) ease in over `fade` s and hold until a later beat
     changes them; `do` actions (pulse, shake, jump, wobble, flash, spin) play once over `duration` s."""
     fx = {"scale": 1.0, "dx": 0.0, "dy": 0.0, "rotate": 0.0, "alpha": 1.0, "glow": None, "glow_k": 0.0, "flash": 0.0}
-    color, mood, scale, alpha = e.get("color"), e.get("mood"), 1.0, 1.0
+    color, scale, alpha = e.get("color"), 1.0, 1.0
+    mood = e.get("face") if e["type"] in ("ball", "blob") else e.get("mood")
     for b in e["_beats"]:
         dt = t - b["_t"]
         if dt < 0:
             break
-        p = motion.in_out(dt / b.get("fade", 0.4))
+        p = motion.in_out(dt / max(b.get("fade", 0.4), 1e-3))
         if "color" in b:
             new = style.color(b["color"])
             color = _hex(shapes.mix(style.color(color), new, p)) if color and p < 1 else new
@@ -63,12 +64,14 @@ def beat_state(e: dict, t: float, size: float):
             alpha += (b["alpha"] - alpha) * p
         if "glow" in b:
             if b["glow"]:
-                fx["glow"], fx["glow_k"] = style.color(b["glow"]), p * b.get("strength", 0.6)
+                new = style.color(b["glow"])
+                fx["glow"] = _hex(shapes.mix(style.color(fx["glow"]), new, p)) if fx["glow"] and p < 1 else new
+                fx["glow_k"] += (b.get("strength", 0.6) - fx["glow_k"]) * p
             else:
                 fx["glow_k"] *= 1 - p
         act = b.get("do")
         if act:
-            d = b.get("duration", ACTION_LENGTH[act])
+            d = max(b.get("duration", ACTION_LENGTH[act]), 1e-3)
             q = dt / d
             if q < 1:
                 if act == "pulse":
@@ -80,19 +83,19 @@ def beat_state(e: dict, t: float, size: float):
                 elif act == "wobble":
                     fx["rotate"] += b.get("amount", 9) * math.sin(2 * math.pi * 3 * dt) * (1 - q)
                 elif act == "flash":
-                    fx["flash"] = max(fx["flash"], (1 - q) ** 2 * min(1.0, dt / 0.06))
+                    fx["flash"] = max(fx["flash"], b.get("amount", 1.0) * (1 - q) ** 2 * min(1.0, dt / 0.06))
                     fx["flash_color"] = style.color(b.get("flash_color"), "#ffffff")
                 elif act == "spin":
-                    fx["rotate"] += 360 * motion.in_out(q)
+                    fx["rotate"] += b.get("amount", 360) * motion.in_out(q)
     if fx["flash"] and color:
-        color = _hex(shapes.mix(style.color(color), fx["flash_color"], 0.55 * fx["flash"]))
+        color = _hex(shapes.mix(style.color(color), fx["flash_color"], min(1.0, 0.55 * fx["flash"])))
     fx["scale"] *= scale
     fx["alpha"] = alpha
     out = dict(e, _beats=())
     if color:
         out["color"] = color
     if mood:
-        out["mood"] = mood
+        out["face" if e["type"] in ("ball", "blob") else "mood"] = mood
     return out, fx
 
 
@@ -276,6 +279,8 @@ def crowd_members(e: dict) -> list[dict]:
     own size, seed and drift, so several things move at once (measured: ~2-3 independent movers per 2.5 s)."""
     x0, y0, x1, y1 = e.get("area", (0.0, 0.3, 1.0, 0.8))
     base = {k: v for k, v in e.items() if k not in ("type", "of", "count", "area", "pos", "size", "drift", "spread", "sfx")}
+    if "beats" in base:  # the crowd plays its beat sounds once, not once per member
+        base["beats"] = [{k: v for k, v in b.items() if k != "sfx"} for b in base["beats"]]
     base.update(e.get("of", {"type": "tardigrade"}))
     n, size, spread = e.get("count", 5), e.get("size", 0.12), e.get("spread", 0.35)
     vx, vy = e.get("drift", (0.04, 0.0))
@@ -426,7 +431,9 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
                 sounds += _sounds(b.get("sfx"), e["_beats"][-1]["_t"], pan)
             e["_beats"].sort(key=lambda b: b["_t"])
         if e["type"] == "crowd":
-            e["_members"] = _resolve({"elements": crowd_members(e)}, words, shot_start, root)["elements"]
+            members = _resolve({"elements": crowd_members(e)}, words, shot_start, root)
+            e["_members"] = members["elements"]
+            sounds += members["_sfx"]
     shot["_sfx"] = sounds
     return shot
 

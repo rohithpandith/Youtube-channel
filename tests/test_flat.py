@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from shorts.audio import RATE  # noqa: E402
-from shorts.flat import explainer, motion, script, style, ui  # noqa: E402
+from shorts.flat import explainer, mix, motion, script, style, ui  # noqa: E402
 from shorts.narration import Speech  # noqa: E402
 from shorts.render import render  # noqa: E402
 
@@ -252,3 +252,27 @@ def test_every_sound_effect_is_finite_and_audible():
         assert np.isfinite(x).all() and 0.1 < np.abs(x).max() < 3, name
     out = sfx.track([(0.1, "pop", 0, -1.0)], RATE)
     assert np.abs(out[:, 0]).max() > 10 * np.abs(out[:, 1]).max()
+
+
+def test_beat_edge_cases_zero_fade_ball_face_glow_swap_and_crowd_sounds(tmp_path):
+    e = {"type": "ball", "face": "happy", "_beats": [
+        {"_t": 0.0, "mood": "sad", "fade": 0, "glow": "#ff0000", "strength": 0.8},
+        {"_t": 1.0, "glow": "#0000ff", "strength": 0.8, "do": "spin", "amount": 90, "duration": 0}]}
+    out, fx = explainer.beat_state(e, 0.5, 100)
+    assert out["face"] == "sad" and fx["glow_k"] == pytest.approx(0.8)
+    _, fx = explainer.beat_state(e, 1.05, 100)
+    assert fx["glow_k"] == pytest.approx(0.8)
+    assert motion.CameraBeats([{"_t": 0.0, "zoom": 1.2, "duration": 0}]).transform(0.1, 10, 10)[0] == pytest.approx(1.2)
+    spec = {"scenes": [{"text": "Many bears dry out.", "shots": [{"elements": [
+        {"type": "crowd", "count": 3, "of": {"type": "tardigrade", "sfx": "pop"},
+         "beats": [{"at": "dry", "color": "#c98f72", "sfx": "shrink"}]}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts, music=False)
+    assert sorted(s[1] for s in timeline.sounds) == ["pop"] * 3 + ["shrink"]
+
+
+def test_effect_gain_is_absolute_for_a_single_sound():
+    from shorts.flat import sfx
+    voice = np.full((RATE, 2), 0.1)
+    loud = mix.mix(voice, None, effects=sfx.track([(0.0, "pop", 0, 0)], RATE)) - voice
+    quiet = mix.mix(voice, None, effects=sfx.track([(0.0, "pop", -12, 0)], RATE)) - voice
+    assert np.abs(quiet).max() == pytest.approx(np.abs(loud).max() * 10 ** (-12 / 20), rel=1e-3)

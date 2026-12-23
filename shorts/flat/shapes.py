@@ -134,7 +134,7 @@ def ground_shadow(canvas, x, y, w, alpha=0.3):
 def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0), seed: float = 0.0, mouth: bool = True):
     """Cute face: two dark eyes with glints and a simple mouth. `size` is roughly the face width.
     Moods: happy, surprised, worried (raised inner brows), sad (heavy half-closed lids), angry, dead, sleep, eyes
-    (no mouth) and neutral."""
+    (no mouth); anything else gets a flat mouth."""
     eye_r = size * 0.11
     if mood == "sleep":
         for side in (-1, 1):
@@ -144,6 +144,12 @@ def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0
             lid.quadTo(ex, ey + eye_r * 1.0, ex + eye_r, ey)
             canvas.drawPath(lid, paint("#1b1235", stroke=size * 0.04))
             canvas.drawOval(skia.Rect.MakeXYWH(ex - eye_r * 1.1, ey + eye_r * 1.4, eye_r * 2.2, eye_r * 1.0), paint("#ff6f91", 0.35))
+        return
+    if mood == "dead":
+        for side in (-1, 1):
+            cx, cy, d = x + side * size * 0.24, y - size * 0.06, eye_r
+            canvas.drawLine(cx - d, cy - d, cx + d, cy + d, paint("#1b1235", stroke=size * 0.05))
+            canvas.drawLine(cx - d, cy + d, cx + d, cy - d, paint("#1b1235", stroke=size * 0.05))
         return
     open_ = motion.blink(t, phase=seed)
     gx, gy = look[0] * eye_r * 0.35, look[1] * eye_r * 0.35
@@ -188,11 +194,6 @@ def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0
         mouth.moveTo(mx - w * 0.8, my + w * 0.35)
         mouth.quadTo(mx, my - w * 0.45, mx + w * 0.8, my + w * 0.35)
         canvas.drawPath(mouth, paint("#1b1235", stroke=size * 0.045))
-    elif mood == "dead":
-        for side in (-1, 1):
-            cx, cy, d = x + side * size * 0.24, y - size * 0.06, eye_r
-            canvas.drawLine(cx - d, cy - d, cx + d, cy + d, paint("#1b1235", stroke=size * 0.05))
-            canvas.drawLine(cx - d, cy + d, cx + d, cy - d, paint("#1b1235", stroke=size * 0.05))
     elif mood == "eyes":
         pass
     else:  # neutral

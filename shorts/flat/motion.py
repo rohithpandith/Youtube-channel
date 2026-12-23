@@ -89,7 +89,7 @@ class CameraBeats:
             dt = t - b["_t"]
             if dt < 0:
                 break
-            p = in_out(dt / b.get("duration", 0.8))
+            p = in_out(dt / max(b.get("duration", 0.8), 1e-3))
             if "zoom" in b:
                 bx, by = b.get("focus", (fx, fy))
                 zoom += (b["zoom"] - zoom) * p

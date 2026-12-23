@@ -23,8 +23,8 @@ def rms_db(x: np.ndarray) -> float:
 
 def mix(voice: np.ndarray, music: np.ndarray | None = None, under_db: float = MUSIC_UNDER_VOICE_DB,
         effects: np.ndarray | None = None, sfx_under_db: float = SFX_UNDER_VOICE_DB) -> np.ndarray:
-    """Music bed `under_db` below the voice; effects are scaled as a whole so their loudness (while sounding) is
-    `sfx_under_db` below the voice, keeping their relative levels."""
+    """Music bed `under_db` below the voice; an effect at gain 0 dB (sfx.sound, RMS 0.25 while sounding) plays
+    `sfx_under_db` below the voice, so per-effect gains stay absolute."""
     out = voice.copy()
     if music is not None and len(music):
         n = min(len(out), len(music))
@@ -32,7 +32,7 @@ def mix(voice: np.ndarray, music: np.ndarray | None = None, under_db: float = MU
         out[:n] += music[:n] * gain
     if effects is not None and np.abs(effects).max() > 0:
         n = min(len(out), len(effects))
-        out[:n] += effects[:n] * 10 ** ((rms_db(voice) - sfx_under_db - rms_db(effects[:n])) / 20)
+        out[:n] += effects[:n] * 10 ** ((rms_db(voice) - sfx_under_db) / 20) / 0.25
     return out
 
 
