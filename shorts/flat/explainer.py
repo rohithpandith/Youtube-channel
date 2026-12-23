@@ -171,15 +171,17 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
     """Return (timeline, stereo samples) for an explainer spec. `root` resolves image paths."""
     voice, rate, pitch = spec.get("voice", "en-US-GuyNeural"), spec.get("rate", "+10%"), spec.get("pitch", "+0Hz")
     gap = spec.get("gap", 0.15)
-    views, words, hidden, clips, t = [], [], [], [], 0.0
+    caption = {**style.CAPTION, **spec.get("caption", {})}
+    views, phrases, hidden, clips, t = [], [], [], [], 0.0
     for n, scene in enumerate(spec["scenes"]):
         speech = tts(plain_text(scene["text"]), voice, rate, pitch)
         duration = speech.duration + gap + scene.get("hold", 0.0)
         if n == len(spec["scenes"]) - 1:
             duration += spec.get("tail", 1.0)
-        words += [[t + s, t + e, w] for s, e, w in speech.words]
         if scene.get("captions", True) is False:
             hidden.append((t, t + duration))
+        else:
+            phrases += ui.phrases([[t + s, t + e, w] for s, e, w in speech.words], caption["max_words"])
         clips.append((t, speech.samples))
         shots = scene.get("shots") or [scene]
         cuts = shot_starts(shots, speech.words, 0.0)
@@ -187,8 +189,7 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
             end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
             views.append(FlatShotView(_resolve(shot, speech.words, start, root), end - start))
         t += duration
-    caption = {**style.CAPTION, **spec.get("caption", {})}
-    timeline = ExplainerTimeline(views, ui.phrases(words, caption["max_words"]), hidden, caption)
+    timeline = ExplainerTimeline(views, phrases, hidden, caption)
 
     total = int((timeline.duration + 0.5) * RATE)
     voice_track = np.zeros((total, 2))
