@@ -15,6 +15,15 @@ BACKGROUNDS = {
     "forest": ("#1b6f4c", "#22893e"),
     "ember": ("#3a0f2a", "#a8204f"),
     "deep": ("#02060a", "#1d478f"),
+    # sampled from the reference Shorts' first and last pixel rows
+    "lemon": ("#fef400", "#fdcb00"),
+    "aqua": ("#09d5fb", "#97fad0"),
+    "grape": ("#5f007c", "#8800b8"),
+    "royal": ("#0c008a", "#3b3dba"),
+    "sunset": ("#fd8bb3", "#2d0250"),
+    "tangerine": ("#fda101", "#d34400"),
+    "space": ("#021847", "#00086b"),
+    "lilac": ("#e6e6fa", "#a68cf7"),
 }
 ACCENTS = {
     "yellow": "#f4d408",

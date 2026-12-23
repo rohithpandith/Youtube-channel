@@ -95,13 +95,17 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "drop":
         shapes.drop(canvas, 0, 0, size, tint("#38b6ff"))
     elif kind == "sun":
-        shapes.sun(canvas, 0, 0, size, tint("#ffd23f"), t, e.get("mood"))
+        shapes.sun(canvas, 0, 0, size, tint("#ffe500"), t, e.get("mood"))
     elif kind == "cloud":
         shapes.cloud(canvas, 0, 0, size, tint("#c9b8f5"), t, e.get("mood"), e.get("seed", 0))
     elif kind == "landscape":
-        shapes.landscape(canvas, 0, 0, size, tint("#38b549"), t, e.get("seed", 0))
+        shapes.landscape(canvas, 0, 0, size, tint("#00c173"), t, e.get("seed", 0), style.color(e.get("haze"), "#9fe8ff"))
+    elif kind == "leaf":
+        shapes.leaf(canvas, 0, 0, size, tint("#13b85a"), t, e.get("seed", 0))
+    elif kind == "cracked_ground":
+        shapes.cracked_ground(canvas, 0, 0, size, tint("#ffb02e"), t, e.get("seed", 0))
     elif kind == "earth":
-        shapes.earth(canvas, 0, 0, size, tint("#2f6fe0"), t, e.get("mood"), e.get("glow", 0.5))
+        shapes.earth(canvas, 0, 0, size, tint("#1f5bff"), t, e.get("mood"), e.get("glow", 0.6))
     elif kind == "ruler":
         shapes.ruler(canvas, 0, 0, size, tint("#ffd23f"), t)
     elif kind == "snowflake":
@@ -122,7 +126,8 @@ def draw_element(canvas, e: dict, t: float):
     canvas.restore()
 
 
-PROPS = ("tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler")
+PROPS = ("tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
+         "leaf", "cracked_ground")
 
 
 def fixed(e: dict) -> bool:
@@ -144,18 +149,28 @@ class FlatShotView(View):
                                       tuple(shot.get("focus", (0.5, 0.5))))
 
     def draw(self, canvas, t):
+        shot = self.shot
         shapes.background(canvas, WIDTH, HEIGHT, self.top, self.bottom)
-        if self.shot.get("stars"):
+        if shot.get("spotlight"):
+            sx, sy = shot["spotlight"] if isinstance(shot["spotlight"], (list, tuple)) else (0.5, 0.45)
+            shapes.spotlight(canvas, WIDTH, HEIGHT, sx, sy, shapes.lighter(self.bottom, 0.6))
+        if shot.get("rays"):
+            shapes.light_rays(canvas, WIDTH, HEIGHT, t)
+        if shot.get("stars"):
             canvas.save()
             self.camera.apply(canvas, t, WIDTH, HEIGHT)
             shapes.stars(canvas, WIDTH, HEIGHT, t)
             canvas.restore()
-        for e in self.shot.get("elements", []):
+        for e in shot.get("elements", []):
             canvas.save()
             if not fixed(e):
                 self.camera.apply(canvas, t, WIDTH, HEIGHT)
             draw_element(canvas, e, t)
             canvas.restore()
+        if shot.get("particles"):
+            shapes.particles(canvas, WIDTH, HEIGHT, t, int(shot["particles"]), style.color(shot.get("particle_color"), "#ffffff"))
+        if shot.get("vignette", 0):
+            shapes.vignette(canvas, WIDTH, HEIGHT, float(shot["vignette"]))
 
 
 class ExplainerTimeline(Timeline):

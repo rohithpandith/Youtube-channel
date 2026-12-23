@@ -96,8 +96,11 @@ python tools/visual_metrics.py compare output/my_topic_metrics.json --reference 
 
 The spec lists scenes; each scene has narration `text` and one or more `shots` (the first starts with the scene, the
 others cut on their `at` word). A shot has a `background` (`night`, `violet`, `sunny`, `sky`, `pink`, `forest`,
-`ember`, `deep` or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`, and `elements`
-drawn in order. Positions are fractions of the frame, sizes fractions of its width; colours are hex or an accent name
+`ember`, `deep`, the colours sampled from the reference Shorts `lemon`, `aqua`, `grape`, `royal`, `sunset`,
+`tangerine`, `space`, `lilac`, or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`,
+and `elements` drawn in order. Optional lighting and depth: `spotlight` (`true` or `[x, y]`, soft glow behind the subject),
+`rays` (sun rays from the top-left corner), `particles` (number of floating specks; `particle_color`) and `vignette`
+(edge darkening, 0-1). Shading tints shadows indigo and adds a lit rim, so pick saturated base colours. Positions are fractions of the frame, sizes fractions of its width; colours are hex or an accent name
 (`yellow`, `cyan`, `pink`, `crimson`, `orange`, `purple`, `green`, `teal`, `white`).
 
 | Element | Main fields |
@@ -113,7 +116,9 @@ drawn in order. Positions are fractions of the frame, sizes fractions of its wid
 | `image` | `path` (your own PNG art, relative to the spec) |
 | `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration` |
 | `sun` / `cloud` / `earth` | `size`, `color`, `mood` (optional face); `earth` also `glow` |
-| `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color` |
+| `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color`, `haze` (far-hill tint) |
+| `leaf` | big foreground leaf (base at `pos`, pointing up); use `rotate` and place it partly off-frame to frame a shot |
+| `cracked_ground` | sun-baked cracked earth with its top edge at `pos`; `size`, `color` |
 | `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color` |
 
 Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +

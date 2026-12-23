@@ -114,3 +114,12 @@ def test_props_render_and_uncued_elements_start_full_size(tmp_path):
     canvas = skia.Surface(64, 64).getCanvas()
     for e in props[:-1]:
         explainer.draw_element(canvas, e, 0.0)  # no cue word: drawn at full size on the first frame
+
+
+def test_lighting_fields_render(tmp_path):
+    spec = {"scenes": [{"text": "Light makes depth.", "shots": [{
+        "background": "aqua", "spotlight": [0.5, 0.5], "rays": True, "particles": 12, "vignette": 0.3,
+        "elements": [{"type": "leaf", "pos": [0.1, 1.0], "size": 0.5, "rotate": 20}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
+    out = render(timeline, str(tmp_path / "light.png"), scale=0.25, still=0.5)
+    assert out.stat().st_size > 5_000

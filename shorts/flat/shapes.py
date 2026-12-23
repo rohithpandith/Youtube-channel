@@ -20,12 +20,16 @@ def round_font(size: float, weight: int = 800) -> skia.Font:
     return f
 
 
-def lighter(color: str, k: float = 0.25):
-    return mix(color, "#ffffff", k)
+SHADOW_TONE = "#2b0b5c"  # shadows shift toward indigo instead of grey (measured: no neutral-grey shading)
+LIGHT_TONE = "#fffbea"
 
 
-def darker(color: str, k: float = 0.25):
-    return mix(color, "#000000", k)
+def lighter(color, k: float = 0.25):
+    return mix(color, LIGHT_TONE, k)
+
+
+def darker(color, k: float = 0.25):
+    return mix(color, SHADOW_TONE, k * 1.15)
 
 
 def linear_paint(top, bottom, y0: float, y1: float, x: float = 0.0, alpha: float = 1.0) -> skia.Paint:
@@ -64,6 +68,11 @@ def shade(canvas, path: skia.Path, color, light=(-0.6, -0.8), amount: float = 0.
     crescent = skia.Op(path, shadow, skia.PathOp.kDifference_PathOp)
     if crescent is not None:
         canvas.drawPath(crescent, paint(darker(color, amount), alpha))
+    rim = skia.Path(path)
+    rim.offset(-lx * b.width() * 0.05, -ly * b.height() * 0.05)
+    lit = skia.Op(path, rim, skia.PathOp.kDifference_PathOp)
+    if lit is not None:
+        canvas.drawPath(lit, paint(lighter(color, 0.45), 0.75 * alpha))
     canvas.restore()
 
 
@@ -106,8 +115,8 @@ def rounded_box(canvas, x, y, w, h, color, radius=None, alpha=1.0, shaded=True) 
     return rect
 
 
-def ground_shadow(canvas, x, y, w, alpha=0.25):
-    canvas.drawOval(skia.Rect.MakeXYWH(x - w / 2, y - w * 0.07, w, w * 0.14), paint("#000000", alpha, blur=w * 0.03))
+def ground_shadow(canvas, x, y, w, alpha=0.3):
+    canvas.drawOval(skia.Rect.MakeXYWH(x - w / 2, y - w * 0.07, w, w * 0.14), paint(SHADOW_TONE, alpha, blur=w * 0.03))
 
 
 def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0), seed: float = 0.0):
@@ -229,7 +238,7 @@ def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mo
         shade(canvas, body, color, amount=0.2)
         canvas.save()
         canvas.clipPath(body, doAntiAlias=True)
-        canvas.drawOval(skia.Rect.MakeXYWH(-L * 0.5, H * 0.12, L * 1.0, H * 0.6), paint(lighter(color, 0.25), 0.6))  # belly
+        canvas.drawOval(skia.Rect.MakeXYWH(-L * 0.5, H * 0.12, L * 1.0, H * 0.6), paint(lighter(color, 0.2), 0.45))  # belly
         for i in range(7):  # freckles
             h = math.sin(i * 12.9898 + 4.1) * 43758.5453
             f = h - math.floor(h)
@@ -277,10 +286,11 @@ def cloud(canvas, x, y, size, color="#c9b8f5", t=0.0, mood=None, seed=0.0):
         face(canvas, x, y + size * 0.02, size * 0.4, mood, t, seed=seed)
 
 
-def landscape(canvas, x, y, size, color="#38b549", t=0.0, seed=0):
-    """Layered hills whose horizon sits on y; `size` is the width (use > 1 frame width under a moving camera)."""
-    far, mid, near = lighter(color, 0.35), color, darker(color, 0.12)
-    for k, (col, amp, off, drift) in enumerate(((far, 0.08, -0.06, 0.0), (mid, 0.05, 0.0, 0.3), (near, 0.035, 0.07, 0.6))):
+def landscape(canvas, x, y, size, color="#00c173", t=0.0, seed=0, haze="#9fe8ff"):
+    """Layered hills whose horizon sits on y; far layers fade toward `haze` (aerial perspective).
+    `size` is the width (use > 1 frame width under a moving camera)."""
+    layers = ((mix(color, haze, 0.55), 0.09, -0.07), (mix(color, haze, 0.25), 0.06, -0.01), (color, 0.04, 0.06))
+    for k, (col, amp, off) in enumerate(layers):
         path = skia.Path()
         path.moveTo(x - size / 2, y + size * 3)
         for i in range(61):
@@ -290,35 +300,60 @@ def landscape(canvas, x, y, size, color="#38b549", t=0.0, seed=0):
             path.lineTo(px, py)
         path.lineTo(x + size / 2, y + size * 3)
         path.close()
-        canvas.drawPath(path, paint(col))
-    for i in range(14):  # grass tufts on the front hill
+        b = path.getBounds()
+        canvas.drawPath(path, linear_paint(lighter(col, 0.12), darker(col, 0.18), b.top(), b.top() + size * 0.5))
+        if k < 2:  # little trees on the far layers
+            for i in range(9):
+                h = math.sin((i + k * 31) * 12.9898 + seed * 7.1) * 43758.5453
+                f = h - math.floor(h)
+                u = (i + f) / 9
+                px = x - size / 2 + u * size
+                py = y + off * size - amp * size * (0.6 * math.sin(u * 7 + seed + k * 2.1) + 0.4 * math.sin(u * 13 + seed * 2 + k))
+                tr = size * (0.012 + 0.008 * k) * (0.8 + 0.5 * f)
+                canvas.drawCircle(px, py - tr * 0.6, tr, paint(darker(col, 0.12)))
+    for i in range(22):  # grass tufts on the front hill
         h = math.sin(i * 7.77 + seed * 3.1) * 43758.5453
         f = h - math.floor(h)
-        gx, gy = x - size / 2 + (i + f) / 14 * size, y + size * (0.12 + 0.05 * f)
+        gx, gy = x - size / 2 + (i + f) / 22 * size, y + size * (0.11 + 0.06 * f)
         for d in (-1, 0, 1):
-            canvas.drawLine(gx, gy, gx + d * size * 0.008, gy - size * 0.022, paint(lighter(near, 0.2), stroke=size * 0.005))
+            blade = paint(lighter(color, 0.25), stroke=size * 0.005)
+            blade.setStrokeCap(skia.Paint.kRound_Cap)
+            canvas.drawLine(gx, gy, gx + d * size * 0.009, gy - size * 0.024, blade)
 
-
-def earth(canvas, x, y, size, color="#2f6fe0", t=0.0, mood=None, glow=0.5):
-    """Planet Earth with drifting continents; `size` is the diameter."""
+def earth(canvas, x, y, size, color="#1f5bff", t=0.0, mood=None, glow=0.6):
+    """Planet Earth: saturated ocean, drifting continents and clouds, cyan atmosphere rim; `size` is the diameter."""
     r = size / 2
-    halo(canvas, x, y, r, lighter(color, 0.3), glow)
+    halo(canvas, x, y, r * 1.02, "#38d9ff", glow, 1.35)
+    halo(canvas, x, y, r * 1.0, "#9ff6ff", glow * 0.8, 1.08)
     disc = skia.Path()
     disc.addCircle(x, y, r)
-    shade(canvas, disc, color)
+    canvas.drawPath(disc, paint(color))
     canvas.save()
     canvas.clipPath(disc, doAntiAlias=True)
+    canvas.drawCircle(x - r * 0.25, y - r * 0.25, r * 0.9, paint(lighter(color, 0.18), 0.6))
     shift = (t * 0.02 % 1) * 2 * r
     for dx, dy, rr, sd in ((-0.45, -0.35, 0.32, 1), (0.25, -0.1, 0.4, 4), (-0.2, 0.45, 0.28, 7), (0.75, 0.5, 0.22, 2),
                            (-1.3, 0.0, 0.36, 5), (1.4, -0.4, 0.3, 3)):
-        cx = x + dx * r + shift
-        cx = (cx - (x - 1.6 * r)) % (3.2 * r) + (x - 1.6 * r)
-        canvas.drawPath(blob_path(cx, y + dy * r, rr * r, 0.0, 0.22, sd), paint("#3fbf5a"))
-    canvas.drawCircle(x - r * 0.3, y - r * 0.3, r * 1.0, paint("#ffffff", 0.07))
+        cx = (x + dx * r + shift - (x - 1.6 * r)) % (3.2 * r) + (x - 1.6 * r)
+        land = blob_path(cx, y + dy * r, rr * r, 0.0, 0.22, sd)
+        canvas.drawPath(land, paint("#2fd27a"))
+        inner = blob_path(cx + rr * r * 0.1, y + dy * r + rr * r * 0.1, rr * r * 0.6, 0.0, 0.2, sd + 1)
+        canvas.drawPath(inner, paint("#1fae62"))
+    for dx, dy, w, sd in ((-0.5, -0.6, 0.22, 11), (0.3, 0.2, 0.26, 12), (-0.15, 0.7, 0.18, 13), (1.2, -0.1, 0.22, 14)):
+        cx = (x + dx * r + shift * 1.4 - (x - 1.6 * r)) % (3.2 * r) + (x - 1.6 * r)
+        canvas.save()
+        canvas.translate(cx, y + dy * r)
+        canvas.scale(1.0, 0.45)
+        canvas.drawPath(blob_path(0, 0, w * r, 0.0, 0.25, sd), paint("#ffffff", 0.8))
+        canvas.restore()
+    night = skia.Path()
+    night.addCircle(x + r * 0.55, y + r * 0.45, r * 1.05)
+    night = skia.Op(disc, night, skia.PathOp.kIntersect_PathOp)
+    canvas.drawPath(night, paint(SHADOW_TONE, 0.38))
     canvas.restore()
+    canvas.drawCircle(x, y, r, paint("#7ff0ff", 0.9, stroke=r * 0.025))
     if mood:
         face(canvas, x, y, size * 0.5, mood, t)
-
 
 def ruler(canvas, x, y, size, color="#ffd23f", t=0.0, label="1 mm"):
     """Ruler centred on (x, y); `size` is its length. Major ticks mark 10 equal steps."""
@@ -343,18 +378,20 @@ def drop(canvas, x, y, size, color="#38b6ff"):
     canvas.drawOval(skia.Rect.MakeXYWH(x - r * 0.55, y + size * 0.02, r * 0.3, r * 0.5), paint("#ffffff", 0.6))
 
 
-def sun(canvas, x, y, size, color="#ffd23f", t=0.0, mood=None):
-    """Glowing sun with slowly turning rays; `size` is the disc diameter."""
+def sun(canvas, x, y, size, color="#ffe500", t=0.0, mood=None):
+    """Sun with a wide warm glow and thick rounded rays; `size` is the disc diameter."""
     r = size / 2
-    halo(canvas, x, y, r, "#ffb000", 0.6, 2.6)
-    for i in range(12):
-        a = 2 * math.pi * i / 12 + t * 0.15
-        canvas.drawLine(x + r * 1.15 * math.cos(a), y + r * 1.15 * math.sin(a), x + r * 1.45 * math.cos(a),
-                        y + r * 1.45 * math.sin(a), paint(color, 0.9, stroke=r * 0.09))
+    halo(canvas, x, y, r, "#ff9d00", 0.75, 3.0)
+    ray = paint(color, stroke=r * 0.2)
+    ray.setStrokeCap(skia.Paint.kRound_Cap)
+    for i in range(10):
+        a = 2 * math.pi * i / 10 + t * 0.12
+        k = 1.0 + 0.06 * math.sin(t * 3 + i)
+        canvas.drawLine(x + r * 1.35 * math.cos(a), y + r * 1.35 * math.sin(a), x + r * 1.7 * k * math.cos(a),
+                        y + r * 1.7 * k * math.sin(a), ray)
     ball(canvas, x, y, r, color)
     if mood:
         face(canvas, x, y + r * 0.1, size * 0.6, mood, t)
-
 
 def snowflake(canvas, x, y, size, color="#e8f7ff", t=0.0):
     canvas.save()
@@ -422,3 +459,104 @@ def moss(canvas, x, y, size, color="#4caf50", t=0.0, seed=0):
         sway = math.sin(t * 1.5 + i) * size * 0.012
         canvas.drawLine(sx, top + size * 0.1, sx + sway, top, paint(lighter(color, 0.3), stroke=size * 0.01))
         canvas.drawCircle(sx + sway, top, size * 0.016, paint("#d9f27a"))
+
+
+def leaf(canvas, x, y, size, color="#13b85a", t=0.0, seed=0):
+    """Big foreground leaf, base at (x, y) pointing up; rotate/flip it to frame a shot. `size` is its length."""
+    sway = math.sin(t * 0.9 + seed) * 2.5
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.rotate(sway)
+    w = size * 0.42
+    path = skia.Path()
+    path.moveTo(0, 0)
+    path.cubicTo(-w, -size * 0.25, -w * 0.8, -size * 0.8, 0, -size)
+    path.cubicTo(w * 0.8, -size * 0.8, w, -size * 0.25, 0, 0)
+    path.close()
+    canvas.drawPath(path, paint(color))
+    half = skia.Path()
+    half.addRect(skia.Rect.MakeXYWH(0, -size, w * 1.2, size))
+    shadow = skia.Op(path, half, skia.PathOp.kIntersect_PathOp)
+    if shadow is not None:
+        canvas.drawPath(shadow, paint(darker(color, 0.18)))
+    vein = paint(lighter(color, 0.3), 0.8, stroke=size * 0.018)
+    vein.setStrokeCap(skia.Paint.kRound_Cap)
+    rib = skia.Path()
+    rib.moveTo(0, size * 0.05)
+    rib.quadTo(size * 0.03, -size * 0.5, 0, -size * 0.9)
+    canvas.drawPath(rib, vein)
+    vein.setStrokeWidth(size * 0.01)
+    for i in range(1, 5):
+        yy = -size * 0.18 * i
+        for side in (-1, 1):
+            canvas.drawLine(0, yy, side * w * (0.55 - 0.08 * i), yy - size * 0.1, vein)
+    canvas.restore()
+
+
+def light_rays(canvas, width, height, t=0.0, origin=(-0.15, -0.08), color="#ffffff", strength=0.16, count=6):
+    """Soft god-rays fanning from a corner (the measured sunlit shots)."""
+    ox, oy = origin[0] * width, origin[1] * height
+    far = math.hypot(width, height) * 1.6
+    for i in range(count):
+        a = math.radians(28 + i * 9 + 2.5 * math.sin(t * 0.4 + i * 1.7))
+        half = math.radians(1.8 + (i % 3) * 1.4)
+        ray = skia.Path()
+        ray.moveTo(ox, oy)
+        ray.lineTo(ox + far * math.cos(a - half), oy + far * math.sin(a - half))
+        ray.lineTo(ox + far * math.cos(a + half), oy + far * math.sin(a + half))
+        ray.close()
+        p = skia.Paint(AntiAlias=True)
+        p.setShader(skia.GradientShader.MakeRadial(skia.Point(ox, oy), far * 0.7,
+                                                   [argb(color, strength * (0.6 + 0.4 * (i % 2))), argb(color, 0)]))
+        canvas.drawPath(ray, p)
+
+
+def spotlight(canvas, width, height, x=0.5, y=0.45, color="#ffffff", strength=0.28):
+    """Large soft radial glow behind the subject."""
+    halo(canvas, x * width, y * height, width * 0.3, color, strength, 2.4)
+
+
+def vignette(canvas, width, height, strength=0.35):
+    p = skia.Paint(AntiAlias=True)
+    p.setShader(skia.GradientShader.MakeRadial(skia.Point(width / 2, height * 0.45), height * 0.75,
+                                               [argb(SHADOW_TONE, 0), argb(SHADOW_TONE, 0), argb(SHADOW_TONE, strength)],
+                                               [0.0, 0.55, 1.0]))
+    canvas.drawRect(skia.Rect.MakeWH(width, height), p)
+
+
+def particles(canvas, width, height, t=0.0, count=40, color="#ffffff", seed=7, rise=0.02):
+    """Slowly rising motes of light: adds the fine detail the measured frames have."""
+    for i in range(count):
+        h1 = math.sin(i * 12.9898 + seed * 78.233) * 43758.5453
+        h2 = math.sin(i * 39.3468 + seed * 11.135) * 24634.6345
+        fx, fy = h1 - math.floor(h1), h2 - math.floor(h2)
+        y = ((fy - t * rise * (0.5 + fx)) % 1.0) * height
+        x = fx * width + math.sin(t * 0.7 + i) * width * 0.01
+        r = width * (0.002 + 0.006 * ((fx * 5.3) % 1) ** 2)
+        canvas.drawCircle(x, y, r, paint(color, 0.25 + 0.4 * ((fy * 3.7) % 1)))
+
+
+def cracked_ground(canvas, x, y, size, color="#ffb02e", t=0.0, seed=0):
+    """Sun-baked cracked earth whose top edge sits on y; `size` is the width. Rows of rounded
+    plates grow toward the viewer, separated by dark cracks."""
+    canvas.drawRect(skia.Rect.MakeXYWH(x - size / 2, y, size, size * 3), paint(darker(color, 0.5)))
+    top = y
+    for r_ in range(10):
+        ch = size * 0.035 * (1.45 ** r_)
+        cols = max(2, int(9 / (1.3 ** r_)))
+        cw = size * 1.1 / cols
+        for c in range(cols + 1):
+            h = math.sin((r_ * 13 + c) * 12.9898 + seed * 78.233) * 43758.5453
+            f = h - math.floor(h)
+            cx = x - size * 0.55 + (c + 0.5 * (r_ % 2) - 0.25 + 0.3 * f) * cw
+            plate = blob_path(cx, top + ch * 0.5, 1.0, 0.0, 0.18, seed + r_ * 7 + c)
+            m = skia.Matrix()
+            m.setScale(cw * 0.56, ch * 0.52, cx, top + ch * 0.5)
+            plate.transform(m)
+            canvas.drawPath(plate, paint(mix(color, "#ffd36b", 0.35 * f)))
+            lip = skia.Path(plate)
+            lip.offset(0, ch * 0.12)
+            under = skia.Op(lip, plate, skia.PathOp.kDifference_PathOp)
+            if under is not None:
+                canvas.drawPath(under, paint(darker(color, 0.25)))
+        top += ch
