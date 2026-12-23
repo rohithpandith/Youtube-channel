@@ -309,8 +309,7 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
         if e["type"] == "image":
             e["_image"] = skia.Image.open(str(root / e["path"]))
         if e["type"] == "crowd":
-            e["_members"] = [dict(m, _start=e["_start"], **({"_end": e["_end"]} if "_end" in e else {}))
-                             for m in crowd_members(e)]
+            e["_members"] = _resolve({"elements": crowd_members(e)}, words, shot_start, root)["elements"]
     return shot
 
 

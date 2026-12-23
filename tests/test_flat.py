@@ -188,6 +188,10 @@ def test_crowd_drift_and_sway_keep_several_things_moving(tmp_path):
     timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
     members = timeline.views[0].shot["elements"][0]["_members"]
     assert len(members) == 4 and len({m["size"] for m in members}) == 4
+    curled = explainer.build({"scenes": [{"text": "They walk and then they dry out.", "shots": [{"elements": [
+        {"type": "crowd", "count": 2, "at": "walk", "curl_at": "dry", "of": {"type": "tardigrade", "curl": [0, 1]}}]}]}]},
+        tmp_path, tts=fake_tts)[0].views[0].shot["elements"][0]
+    assert all(m["_curl_start"] > m["_start"] == curled["_start"] for m in curled["_members"])
     a, b = (np.asarray(skia.Image.open(str(render(timeline, str(tmp_path / f"{t}.png"), scale=0.2, still=t))).toarray(),
                        dtype=float) for t in (0.3, 1.3))
     assert np.abs(a - b).mean() > 1.0
