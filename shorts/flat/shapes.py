@@ -457,6 +457,10 @@ def ruler(canvas, x, y, size, color="#ffd23f", t=0.0, label="1 mm"):
         tx = x - size * 0.45 + i * size * 0.9 / 40
         tl = h * (0.45 if i % 10 == 0 else 0.28 if i % 5 == 0 else 0.16)
         canvas.drawLine(tx, y - h / 2, tx, y - h / 2 + tl, paint(darker(color, 0.55), stroke=size * 0.005))
+    if label:
+        font = round_font(h * 0.34)
+        tw = font.measureText(label)
+        canvas.drawString(label, x + size * 0.45 - tw, y + h * 0.36, font, paint(darker(color, 0.55)))
 
 
 def drop(canvas, x, y, size, color="#38b6ff"):
@@ -963,4 +967,55 @@ def polyp(canvas, x, y, size, color="#ff8fa3", t=0.0, seed=0.0, count: int = 3, 
             canvas.drawCircle(ex, ey, size * 0.014, paint(lighter(color, 0.45)))
         shade(canvas, head, color, amount=0.3)
         canvas.drawCircle(tx, ty - size * 0.02, size * 0.035, paint(darker(color, 0.35), 0.8))
+    canvas.restore()
+
+
+def fish(canvas, x, y, size, color="#ff8a3d", t=0.0, mood="happy", seed=0.0, rim=None, mouth_open: float = 0.0):
+    """Original cartoon fish centred at (x, y), facing right; `size` is its length. The tail beats and the body
+    flexes with it; `mouth_open` 0 -> 1 opens a hungry jaw."""
+    beat = math.sin(t * 7 + seed * 5)
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.rotate(beat * 2)
+    L, H = size, size * 0.46
+    tail = skia.Path()
+    tx = -L * 0.42
+    tail.moveTo(tx + L * 0.06, 0)
+    tail.lineTo(tx - L * 0.2, -H * 0.5 + beat * H * 0.12)
+    tail.quadTo(tx - L * 0.12, beat * H * 0.1, tx - L * 0.2, H * 0.5 + beat * H * 0.12)
+    tail.close()
+    fin_c = hue_toward(color, 330, 20)
+    shade(canvas, tail, fin_c, amount=0.3)
+    top = skia.Path()
+    top.moveTo(-L * 0.15, -H * 0.4)
+    top.quadTo(L * 0.0, -H * 0.85, L * 0.15, -H * 0.42)
+    top.close()
+    shade(canvas, top, fin_c, amount=0.3)
+    body = skia.Path()
+    m = 0.18 * mouth_open
+    body.moveTo(L * 0.5, -H * m)
+    body.cubicTo(L * 0.35, -H * 0.75, -L * 0.3, -H * 0.6, tx + L * 0.04, 0)
+    body.cubicTo(-L * 0.3, H * 0.6, L * 0.35, H * 0.75, L * 0.5, H * m)
+    if m:
+        body.lineTo(L * 0.36, 0)
+    body.close()
+    shade(canvas, body, color, amount=0.28)
+    canvas.save()
+    canvas.clipPath(body, doAntiAlias=True)
+    belly = skia.Path()
+    belly.addOval(skia.Rect.MakeXYWH(-L * 0.35, H * 0.1, L * 0.8, H * 0.6))
+    canvas.drawPath(belly, paint(lighter(hue_toward(color, 60, 15), 0.3), 0.8))
+    for i in range(3):  # scale stripes
+        sx = -L * 0.05 + i * L * 0.12
+        canvas.drawLine(sx, -H * 0.6, sx - L * 0.04, H * 0.6, paint(darker(color, 0.15), 0.35, stroke=L * 0.025))
+    if rim:
+        rim_light(canvas, body, rim, size * 0.014)
+    canvas.restore()
+    side = skia.Path()
+    side.moveTo(-L * 0.02, H * 0.08)
+    side.quadTo(-L * 0.12, H * (0.3 + 0.08 * beat), -L * 0.2, H * 0.2)
+    side.close()
+    canvas.drawPath(side, paint(darker(fin_c, 0.1), 0.9))
+    if mood:
+        face(canvas, L * 0.26, -H * 0.12, H * 0.55, mood, t, (0.4, 0.0), seed, mouth=not m)
     canvas.restore()

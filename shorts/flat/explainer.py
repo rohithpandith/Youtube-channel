@@ -202,19 +202,22 @@ def draw_element(canvas, e: dict, t: float):
         ui.bar(canvas, -size / 2, 0, size, e.get("thickness", 30), e["value"], color, t, start)
     elif kind == "tardigrade":
         a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
-        p = motion.in_out((t - e.get("_curl_start", start)) / e.get("curl_duration", 0.8))
+        p = motion.in_out((t - e.get("_curl_start", start)) / max(e.get("curl_duration", 0.8), 1e-3))
         shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0),
                           style.color(e.get("rim")) if e.get("rim") else None,
                           style.color(e.get("legs")) if e.get("legs") else None, e.get("stride", 1.3))
     elif kind == "jellyfish":
         a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
-        p = motion.in_out((t - e.get("_curl_start", start)) / e.get("curl_duration", 0.8))
+        p = motion.in_out((t - e.get("_curl_start", start)) / max(e.get("curl_duration", 0.8), 1e-3))
         shapes.jellyfish(canvas, 0, 0, size, tint("#9fd8ff"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0),
                          style.color(e.get("rim")) if e.get("rim") else None, style.color(e.get("core"), "#ff3d5a"),
                          e.get("pulse", 0.8))
+    elif kind == "fish":
+        shapes.fish(canvas, 0, 0, size, tint("#ff8a3d"), t, e.get("mood", "happy"), e.get("seed", 0),
+                    style.color(e.get("rim")) if e.get("rim") else None, e.get("mouth", 0.0))
     elif kind == "polyp":
         a, b = e.get("buds", (0.0, 0.0)) if isinstance(e.get("buds"), (list, tuple)) else (e.get("buds", 0.0),) * 2
-        p = motion.in_out((t - e.get("_buds_start", start)) / e.get("buds_duration", 1.5))
+        p = motion.in_out((t - e.get("_buds_start", start)) / max(e.get("buds_duration", 1.5), 1e-3))
         shapes.polyp(canvas, 0, 0, size, tint("#ff8fa3"), t, e.get("seed", 0), e.get("count", 3), a + (b - a) * p,
                      style.color(e.get("bud_color"), "#9fd8ff"))
     elif kind == "cells":
@@ -276,7 +279,7 @@ def draw_element(canvas, e: dict, t: float):
 
 
 PROPS = ("glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
-         "leaf", "cracked_ground", "jellyfish", "polyp")
+         "leaf", "cracked_ground", "jellyfish", "polyp", "fish")
 
 
 def fixed(e: dict) -> bool:
