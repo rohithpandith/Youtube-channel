@@ -71,7 +71,7 @@ def draw_element(canvas, e: dict, t: float):
         p = motion.in_out((t - start) / e.get("draw", 0.6))
         shapes.arrow(canvas, 0, 0, tx - x, ty - y, color, e.get("width", 14), p)
     elif kind == "title":
-        outline = e.get("outline", style.DEFAULT_TITLE_OUTLINE)
+        outline = style.color(e.get("outline"), style.DEFAULT_TITLE_OUTLINE)
         ui.title_card(canvas, e["lines"], 0, 0, e.get("text_size", style.TITLE["size"]), outline=outline, t=t, start=start)
     elif kind == "pill":
         ui.pill(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["crimson"]), e.get("text_size", 48), t,
