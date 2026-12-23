@@ -276,3 +276,22 @@ def test_effect_gain_is_absolute_for_a_single_sound():
     loud = mix.mix(voice, None, effects=sfx.track([(0.0, "pop", 0, 0)], RATE)) - voice
     quiet = mix.mix(voice, None, effects=sfx.track([(0.0, "pop", -12, 0)], RATE)) - voice
     assert np.abs(quiet).max() == pytest.approx(np.abs(loud).max() * 10 ** (-12 / 20), rel=1e-3)
+
+
+def test_partial_spin_holds_and_new_glow_ignores_a_removed_one():
+    e = {"type": "ball", "_beats": [{"_t": 0.0, "do": "spin", "amount": 90, "duration": 0.5},
+                                    {"_t": 0.0, "glow": "#ff0000", "fade": 0.1},
+                                    {"_t": 1.0, "glow": None, "fade": 0.1},
+                                    {"_t": 2.0, "glow": "#0000ff", "fade": 1.0}]}
+    _, fx = explainer.beat_state(e, 2.1, 100)
+    assert fx["rotate"] == pytest.approx(90) and fx["glow"] == "#0000ff"
+
+
+def test_jellyfish_and_polyp_render_through_their_states(tmp_path):
+    spec = {"scenes": [{"text": "It shrinks and buds again.", "shots": [{"elements": [
+        {"type": "jellyfish", "curl": [0, 1], "curl_at": "shrinks", "mood": "worried"},
+        {"type": "polyp", "buds": [0, 1], "buds_at": "buds", "pos": [0.5, 0.9]}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts, music=False)
+    canvas = skia.Surface(200, 300).getCanvas()
+    for t in (0.0, 0.5, 1.0, 2.0):
+        timeline.views[0].draw(canvas, t)

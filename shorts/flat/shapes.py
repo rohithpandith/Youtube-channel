@@ -820,3 +820,147 @@ def cells(canvas, x, y, size, color="#7a2a9a", t=0.0, count=14, seed=0):
         canvas.drawCircle(cx + r * 0.15, cy + r * 0.1, r * 0.3, paint(darker(tone, 0.45)))
         canvas.drawArc(skia.Rect.MakeXYWH(cx + r * 0.15 - r * 0.24, cy + r * 0.1 - r * 0.24, r * 0.48, r * 0.48), 200, 60,
                        False, paint(lighter(tone, 0.5), 0.8, stroke=r * 0.05))
+
+
+def _bell(w: float, h: float, lobes: int = 9, t: float = 0.0) -> skia.Path:
+    """Jellyfish bell: a dome over a scalloped margin, centred on its margin line."""
+    p = skia.Path()
+    p.moveTo(-w / 2, 0)
+    p.cubicTo(-w / 2, -h * 1.33, w / 2, -h * 1.33, w / 2, 0)
+    step = w / lobes
+    for i in range(lobes):
+        x0 = w / 2 - i * step
+        dip = h * (0.09 + 0.03 * math.sin(t * 3 + i))
+        p.quadTo(x0 - step / 2, dip, x0 - step, 0)
+    p.close()
+    return p
+
+
+def jellyfish(canvas, x, y, size, color="#9fd8ff", t=0.0, curl: float = 0.0, mood="happy", seed=0.0, rim=None,
+              core="#ff3d5a", pulse: float = 0.8):
+    """Original cartoon jellyfish centred on its bell (x, y); `size` is the bell width. A see-through bell (hue-shifted
+    shading, glass highlight) over a glowing core, frilly oral arms and fine trailing tentacles that sway with each
+    `pulse` (beats per second). `curl` 0 -> 1 shrinks it into a sleeping blob with the tentacles drawn in."""
+    beat = 0.5 + 0.5 * math.sin(2 * math.pi * pulse * t + seed * 6)
+    k = 1 - curl
+    w = size * (1 + 0.07 * beat * k) * (1 - 0.35 * curl)
+    h = size * 0.5 * (1 - 0.07 * beat * k) * (1 - 0.2 * curl)
+    canvas.save()
+    canvas.translate(x, y + size * 0.15 * curl)
+    tent = hue_toward(color, 300, 25, 0.05)
+    if k > 0.02:
+        for i in range(11):  # fine tentacles, phase-delayed sway (a wave travelling down)
+            u = i / 10 - 0.5
+            px = u * w * 0.86
+            length = size * (0.75 + 0.35 * math.sin(i * 7.1 + seed)) * k
+            path = skia.Path()
+            path.moveTo(px, 0)
+            for j in range(1, 9):
+                v = j / 8
+                sway = math.sin(2 * math.pi * pulse * t - v * 4 + i + seed) * size * 0.06 * v
+                path.lineTo(px * (1 + 0.25 * v) + sway, v * length)
+            pt = paint(lighter(tent, 0.15), 0.55 * k, stroke=size * 0.012)
+            pt.setStrokeCap(skia.Paint.kRound_Cap)
+            canvas.drawPath(path, pt)
+        for i in range(4):  # frilly oral arms in the core colour
+            u = (i - 1.5) / 3
+            arm = skia.Path()
+            L = size * 0.55 * k
+            arm.moveTo(u * w * 0.18 - size * 0.03, 0)
+            for j in range(1, 7):
+                v = j / 6
+                sway = math.sin(2 * math.pi * pulse * t - v * 3 + i * 1.7 + seed) * size * 0.05 * v
+                arm.lineTo(u * w * 0.3 * (1 + v) + sway - size * 0.035 * (1 - v), v * L)
+            for j in range(6, 0, -1):
+                v = j / 6
+                sway = math.sin(2 * math.pi * pulse * t - v * 3 + i * 1.7 + seed) * size * 0.05 * v
+                wig = math.sin(v * 22 + i) * size * 0.012
+                arm.lineTo(u * w * 0.3 * (1 + v) + sway + size * 0.035 * (1 - v) + wig, v * L)
+            arm.close()
+            canvas.drawPath(arm, paint(mix(core, color, 0.35), 0.75 * k))
+    lump = max(0.0, min(1.0, (curl - 0.45) / 0.55))  # the bell melts into a round cyst
+    if lump > 0:
+        canvas.saveLayerAlpha(None, int(255 * (1 - lump)))
+    bell = _bell(w, h, 9, t)
+    halo(canvas, 0, -h * 0.45, w * 0.45, lighter(color, 0.2), 0.35)
+    shade(canvas, bell, color, amount=0.28, alpha=0.82)
+    canvas.save()
+    canvas.clipPath(bell, doAntiAlias=True)
+    inner = _bell(w * 0.72, h * 0.7, 7, t)  # inner dome reads as the thick glassy wall
+    inner.offset(0, -h * 0.08)
+    canvas.drawPath(inner, paint(darker(hue_toward(color, 250, 18), 0.12), 0.45))
+    cy = -h * 0.66
+    halo(canvas, 0, cy, w * 0.13, core, 0.7, 1.9)  # glowing core (stomach), high in the bell
+    cross = skia.Path()
+    for a in range(4):
+        ang = math.pi / 2 * a + math.pi / 4
+        cross.addCircle(math.cos(ang) * w * 0.055, cy + math.sin(ang) * h * 0.1, w * 0.06)
+    canvas.drawPath(cross, paint(core, 0.95))
+    canvas.drawCircle(-w * 0.025, cy - h * 0.05, w * 0.028, paint(lighter(core, 0.5), 0.9))
+    if rim:
+        rim_light(canvas, bell, rim, size * 0.03)
+    canvas.drawPath(bell, paint(lighter(color, 0.6), 0.9, stroke=size * 0.012))  # margin glint
+    canvas.restore()
+    gl = skia.Path()  # glass highlight, top-left
+    gl.addArc(skia.Rect.MakeXYWH(-w * 0.38, -h * 1.12, w * 0.6, h * 1.1), 200, 55)
+    hp = paint("#ffffff", 0.7, stroke=size * 0.035)
+    hp.setStrokeCap(skia.Paint.kRound_Cap)
+    canvas.drawPath(gl, hp)
+    canvas.drawCircle(-w * 0.31, -h * 0.52, size * 0.018, paint("#ffffff", 0.75))
+    if mood:
+        face(canvas, w * 0.04, -h * 0.26, w * 0.4, "sleep" if curl > 0.6 else mood, t, (0.0, 0.0), seed)
+    if lump > 0:
+        canvas.restore()
+        r = size * 0.24 * (0.6 + 0.4 * lump)
+        cyst = blob_path(0, -r * 0.6, r, t * 0.5, 0.07, int(seed * 7))
+        canvas.saveLayerAlpha(None, int(255 * lump))
+        halo(canvas, 0, -r * 0.6, r, core, 0.3, 1.8)
+        shade(canvas, cyst, mix(color, core, 0.25), amount=0.3)
+        canvas.drawCircle(0, -r * 0.6, r * 0.32, paint(core, 0.6))
+        canvas.drawCircle(-r * 0.35, -r * 0.95, r * 0.12, paint("#ffffff", 0.6))
+        if mood:
+            face(canvas, r * 0.05, -r * 0.45, r * 0.9, "sleep", t, (0.0, 0.0), seed)
+        canvas.restore()
+    canvas.restore()
+
+
+def polyp(canvas, x, y, size, color="#ff8fa3", t=0.0, seed=0.0, count: int = 3, buds: float = 0.0, bud_color="#9fd8ff"):
+    """Original hydroid polyp colony standing on (x, y): a root runner with `count` swaying stalks, each topped by a
+    head with a ring of tentacles. `buds` 0 -> 1 grows tiny jellyfish buds on the stalks. `size` is its height."""
+    canvas.save()
+    canvas.translate(x, y)
+    base = skia.Path()
+    base.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-size * 0.42, -size * 0.04, size * 0.84, size * 0.06),
+                                        size * 0.03, size * 0.03))
+    shade(canvas, base, darker(color, 0.15), amount=0.25)
+    for i in range(count):
+        u = (i + 0.5) / count - 0.5
+        bx = u * size * 0.7
+        hgt = size * (0.75 + 0.25 * math.sin(i * 3.7 + seed))
+        sway = math.sin(t * 0.9 + i * 1.3 + seed) * size * 0.05
+        tx, ty = bx + sway + u * size * 0.15, -hgt
+        stalk = skia.Path()
+        stalk.moveTo(bx, 0)
+        stalk.quadTo(bx + u * size * 0.05, -hgt * 0.5, tx, ty)
+        canvas.drawPath(stalk, paint(darker(hue_toward(color, 20, 15), 0.15), stroke=size * 0.045))
+        canvas.drawPath(stalk, paint(lighter(color, 0.25), 0.6, stroke=size * 0.015))
+        if buds > 0:
+            for j, v in enumerate((0.45, 0.68)):
+                g = max(0.0, min(1.0, buds * 1.6 - j * 0.5))
+                if g > 0:
+                    sx = bx + (tx - bx) * v + (1 if (i + j) % 2 else -1) * size * 0.06 * g
+                    sy = -hgt * v
+                    jellyfish(canvas, sx, sy, size * 0.12 * g, bud_color, t, 0.0, None, seed + i + j, None,
+                              "#ff3d5a", 1.2)
+        head = skia.Path()
+        head.addOval(skia.Rect.MakeXYWH(tx - size * 0.08, ty - size * 0.1, size * 0.16, size * 0.16))
+        for a in range(9):  # tentacle crown
+            ang = math.pi * (1.05 + 0.9 * a / 8) + math.sin(t * 1.4 + a + i) * 0.08
+            ex, ey = tx + math.cos(ang) * size * 0.17, ty - size * 0.04 + math.sin(ang) * size * 0.17
+            tp = paint(lighter(color, 0.2), stroke=size * 0.018)
+            tp.setStrokeCap(skia.Paint.kRound_Cap)
+            canvas.drawLine(tx, ty - size * 0.04, ex, ey, tp)
+            canvas.drawCircle(ex, ey, size * 0.014, paint(lighter(color, 0.45)))
+        shade(canvas, head, color, amount=0.3)
+        canvas.drawCircle(tx, ty - size * 0.02, size * 0.035, paint(darker(color, 0.35), 0.8))
+    canvas.restore()

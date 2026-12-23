@@ -65,7 +65,8 @@ def beat_state(e: dict, t: float, size: float):
         if "glow" in b:
             if b["glow"]:
                 new = style.color(b["glow"])
-                fx["glow"] = _hex(shapes.mix(style.color(fx["glow"]), new, p)) if fx["glow"] and p < 1 else new
+                lit = fx["glow"] and fx["glow_k"] > 0.01
+                fx["glow"] = _hex(shapes.mix(style.color(fx["glow"]), new, p)) if lit and p < 1 else new
                 fx["glow_k"] += (b.get("strength", 0.6) - fx["glow_k"]) * p
             else:
                 fx["glow_k"] *= 1 - p
@@ -87,6 +88,8 @@ def beat_state(e: dict, t: float, size: float):
                     fx["flash_color"] = style.color(b.get("flash_color"), "#ffffff")
                 elif act == "spin":
                     fx["rotate"] += b.get("amount", 360) * motion.in_out(q)
+            elif act == "spin":  # a partial turn holds its final angle
+                fx["rotate"] += b.get("amount", 360)
     if fx["flash"] and color:
         color = _hex(shapes.mix(style.color(color), fx["flash_color"], min(1.0, 0.55 * fx["flash"])))
     fx["scale"] *= scale
@@ -203,6 +206,17 @@ def draw_element(canvas, e: dict, t: float):
         shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0),
                           style.color(e.get("rim")) if e.get("rim") else None,
                           style.color(e.get("legs")) if e.get("legs") else None, e.get("stride", 1.3))
+    elif kind == "jellyfish":
+        a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
+        p = motion.in_out((t - e.get("_curl_start", start)) / e.get("curl_duration", 0.8))
+        shapes.jellyfish(canvas, 0, 0, size, tint("#9fd8ff"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0),
+                         style.color(e.get("rim")) if e.get("rim") else None, style.color(e.get("core"), "#ff3d5a"),
+                         e.get("pulse", 0.8))
+    elif kind == "polyp":
+        a, b = e.get("buds", (0.0, 0.0)) if isinstance(e.get("buds"), (list, tuple)) else (e.get("buds", 0.0),) * 2
+        p = motion.in_out((t - e.get("_buds_start", start)) / e.get("buds_duration", 1.5))
+        shapes.polyp(canvas, 0, 0, size, tint("#ff8fa3"), t, e.get("seed", 0), e.get("count", 3), a + (b - a) * p,
+                     style.color(e.get("bud_color"), "#9fd8ff"))
     elif kind == "cells":
         shapes.cells(canvas, 0, 0, size, tint("#7a2a9a"), t, e.get("count", 14), e.get("seed", 0))
     elif kind == "drop":
@@ -237,7 +251,7 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "glow":
         shapes.halo(canvas, 0, 0, size / 2, tint("#ffffff"), e.get("strength", 0.6), e.get("spread", 2.2))
     elif kind == "ruler":
-        shapes.ruler(canvas, 0, 0, size, tint("#ffd23f"), t)
+        shapes.ruler(canvas, 0, 0, size, tint("#ffd23f"), t, e.get("label", "1 mm"))
     elif kind == "snowflake":
         shapes.snowflake(canvas, 0, 0, size, tint("#e8f7ff"), t)
     elif kind == "satellite":
@@ -262,7 +276,7 @@ def draw_element(canvas, e: dict, t: float):
 
 
 PROPS = ("glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
-         "leaf", "cracked_ground")
+         "leaf", "cracked_ground", "jellyfish", "polyp")
 
 
 def fixed(e: dict) -> bool:
@@ -418,6 +432,8 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
             e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
         if e.get("curl_at"):
             e["_curl_start"] = local(e["curl_at"])
+        if e.get("buds_at"):
+            e["_buds_start"] = local(e["buds_at"])
         if e["type"] == "image":
             e["_image"] = skia.Image.open(str(root / e["path"]))
         pan = (e.get("pos", (0.5, 0.5))[0] - 0.5) * 0.8
