@@ -25,8 +25,8 @@ Each story is a folder in `stories/` with a `story.json` and one image per scene
   exists it is played instead of the still image, slowed down up to 0.6× to fill the narration, then plays
   backward and forward again if it is still too short.
 - Optional `shots`: several camera shots inside one narration line, each `{"image", "motion", "at", "move",
-  "start"}`. Every shot after the first hard-cuts in on the spoken word given by `at`; `start` skips the first
-  seconds of a clip (e.g. a glitchy opening). `animate_story.py` animates each shot from its `motion`.
+  "start", "end"}`. Every shot after the first hard-cuts in on the spoken word given by `at`; `start` skips the first
+  seconds of a clip (e.g. a glitchy opening) and `end` cuts the clip at that second (e.g. before it breaks). `animate_story.py` animates each shot from its `motion`.
 
 The scene lasts as long as its narration. Story-level options: `voice` (any
 [Edge neural voice](https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list?trustedclienttoken=6A5AA1D4EAFF4E9FB37E23D68491D6F4),

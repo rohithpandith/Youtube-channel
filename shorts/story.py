@@ -66,13 +66,13 @@ class ImageView(View):
 
 class ClipView(ImageView):
     """An animated scene clip, slowed down to fill the narration, under a gentle camera move.
-    If the clip is still too short it plays backward, then forward again. `start` skips a glitchy opening (seconds)."""
+    If the clip is still too short it plays backward, then forward again. `start` skips a glitchy opening and `end` drops a glitchy ending (seconds into the clip)."""
 
     MIN_SPEED = 0.6
 
-    def __init__(self, path: Path, duration: float, move: str, start: float = 0.0):
+    def __init__(self, path: Path, duration: float, move: str, start: float = 0.0, end: float | None = None):
         super().__init__(path, duration, move)
-        self.start = start
+        self.start, self.end = start, end
         z0, z1, a, b = self.move
         self.move = (1 + (z0 - 1) / 2, 1 + (z1 - 1) / 2, a, b)  # the clip already moves; keep the camera subtle
 
@@ -88,9 +88,10 @@ class ClipView(ImageView):
             rgb = np.frombuffer(raw, np.uint8).reshape(h, w, 3)
             rgba = np.dstack([rgb, np.full((h, w), 255, np.uint8)])
             self.frames.append(skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType))
-        self.frames = self.frames[int(self.start * self.fps):]
+        stop = None if self.end is None else int(self.end * self.fps)
+        self.frames = self.frames[int(self.start * self.fps):stop]
         if not self.frames:
-            raise ValueError(f"No frames in {self.path} after skipping {self.start}s")
+            raise ValueError(f"No frames in {self.path} between {self.start}s and {self.end}s")
         self.image = self.frames[0]
         self.speed = max(self.MIN_SPEED, min(1.0, len(self.frames) / self.fps / max(self.duration, 1e-6)))
 
@@ -195,7 +196,7 @@ def build(story: dict, root: Path, tts=speak):
             end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
             clip = root / shot.get("clip", Path(shot["image"]).with_suffix(".mp4"))
             if clip.exists():
-                view = ClipView(clip, end - start, shot.get("move", move), shot.get("start", 0.0))
+                view = ClipView(clip, end - start, shot.get("move", move), shot.get("start", 0.0), shot.get("end"))
             else:
                 view = ImageView(root / shot["image"], end - start, shot.get("move", move))
             view.hard_cut = k > 0
