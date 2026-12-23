@@ -118,7 +118,8 @@ that circle (the content of a `magnifier`).
 | `bar` | `size`, `value` (0-1), `color` |
 | `arrow` | `to` (end point), `color` |
 | `image` | `path` (your own PNG art, relative to the spec) |
-| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration`, `rim` (coloured back-light edge) |
+| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration`, `rim` (coloured back-light edge), `legs` (limb colour; default a cooler neighbouring hue with warm tips), `stride` (steps per second) |
+| `crowd` | `count` copies of the element in `of` (default a `tardigrade`) scattered over `area` `[x0, y0, x1, y1]`, each with its own size (`size`, `spread`) and walking at about `drift` `[vx, vy]`, wrapping round; puts several movers on screen at once |
 | `sun` / `cloud` / `earth` | `size`, `color`, `mood` (optional face); `earth` also `glow` |
 | `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color`, `haze` (far-hill tint) |
 | `leaf` | big foreground leaf (base at `pos`, pointing up); use `rotate` and place it partly off-frame to frame a shot |
@@ -144,8 +145,13 @@ foreground silhouette of `color` crosses the frame and hides the cut).
 
 Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +
 `move_duration` (glide), `squash` (squash-and-stretch when the glide lands), `blur` (px, depth of field for
-foreground/background layers; keep blurred foreground in the corners, clear of captions), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
-whose words are already on screen (the title). After rendering, the script is checked against the measured hook
+foreground/background layers; keep blurred foreground in the corners, clear of captions), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s),
+`drift` (`[vx, vy]`, steady travel in frames per second; `wrap` `[x0, x1]` loops it), `sway` (degrees of rocking, every
+`sway_period` s; for plants and hanging things) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
+whose words are already on screen (the title). The long-form films keep 2-3 things moving at once in most 2.5 s
+windows and let the subjects (not the camera) do most of the moving, so give each shot a crowd, drift or sway besides
+the hero. Shading is hue-shifted: `darker` turns toward blue-violet and `lighter` toward warm yellow, so every colour
+gets a 4-5 tone ramp instead of one flat tone. After rendering, the script is checked against the measured hook
 length, sentence length and pace, and any mismatch is printed.
 
 ## Space Shorts (code-drawn)

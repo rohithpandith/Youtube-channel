@@ -176,3 +176,27 @@ def test_dissolve_after_held_inset_keeps_the_card(tmp_path):
     before, after = (np.asarray(skia.Image.open(str(render(timeline, str(tmp_path / f"{n}.png"), scale=0.2, still=at)))
                                 .toarray(), dtype=float) for n, at in (("b", cut - 0.02), ("a", cut + 0.02)))
     assert np.abs(before - after).mean() < 3.0
+
+
+def test_crowd_drift_and_sway_keep_several_things_moving(tmp_path):
+    spec = {"scenes": [{"text": "Lots of tiny animals walk around here.", "shots": [{
+        "background": "midnight", "elements": [
+            {"type": "crowd", "count": 4, "area": [0.0, 0.3, 1.0, 0.8], "size": 0.15, "drift": [0.1, 0.0],
+             "of": {"type": "tardigrade", "color": "rose", "stride": 2.0}},
+            {"type": "leaf", "pos": [0.1, 1.0], "size": 0.5, "sway": 8},
+            {"type": "ball", "pos": [0.5, 0.2], "size": 0.1, "drift": [-0.05, 0.02], "wrap": [0.0, 1.0]}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
+    members = timeline.views[0].shot["elements"][0]["_members"]
+    assert len(members) == 4 and len({m["size"] for m in members}) == 4
+    a, b = (np.asarray(skia.Image.open(str(render(timeline, str(tmp_path / f"{t}.png"), scale=0.2, still=t))).toarray(),
+                       dtype=float) for t in (0.3, 1.3))
+    assert np.abs(a - b).mean() > 1.0
+
+
+def test_shading_shifts_hue_cool_in_shadow_and_warm_in_light():
+    import colorsys
+    from shorts.flat import shapes
+    hue = lambda c: colorsys.rgb_to_hsv(*shapes.mix(c, c, 0))[0] * 360 if isinstance(c, str) else colorsys.rgb_to_hsv(*c)[0] * 360
+    base = hue("#ff5c8a")
+    assert (base - hue(shapes.darker("#ff5c8a", 0.4))) % 360 > 10      # pink turns toward violet
+    assert (hue(shapes.lighter("#ff5c8a", 0.4)) - base) % 360 > 5     # and toward orange in the light

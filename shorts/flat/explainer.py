@@ -34,10 +34,20 @@ def _xy(e, key="pos", default=(0.5, 0.5)):
 
 def draw_element(canvas, e: dict, t: float):
     """Draw one element at shot-local time t (its timing fields are already resolved to shot-local seconds)."""
-    start, end = e.get("_start", 0.0), e.get("_end")
+    start, end, kind = e.get("_start", 0.0), e.get("_end"), e["type"]
     if t < start or (end is not None and t > end):
         return
+    if kind == "crowd":
+        for m in e["_members"]:
+            draw_element(canvas, m, t)
+        return
     x, y = _xy(e)
+    if e.get("drift"):  # steady travel (fraction of the frame per second), optionally wrapping inside `wrap` [x0, x1]
+        x += e["drift"][0] * WIDTH * (t - start)
+        y += e["drift"][1] * HEIGHT * (t - start)
+        if e.get("wrap"):
+            x0, x1 = e["wrap"][0] * WIDTH, e["wrap"][1] * WIDTH
+            x = x0 + (x - x0) % (x1 - x0)
     if "_move_start" in e:
         tx, ty = _xy(e, "to")
         p = motion.in_out((t - e["_move_start"]) / e.get("move_duration", 1.0))
@@ -72,7 +82,8 @@ def draw_element(canvas, e: dict, t: float):
             a = 0.3 * math.exp(-dt * 7) * math.cos(dt * 18)
             canvas.translate(0, size * 0.25 * a)
             canvas.scale(1 + a, 1 - a)
-    canvas.rotate(e.get("spin", 0.0) * t + e.get("rotate", 0.0))
+    canvas.rotate(e.get("spin", 0.0) * t + e.get("rotate", 0.0)
+                  + e.get("sway", 0.0) * math.sin(2 * math.pi * (t / e.get("sway_period", 3.0) + e.get("seed", 0) * 0.29)))
     if e.get("flip"):
         canvas.scale(-1, 1)
     tint = lambda default: style.color(e.get("color"), default)
@@ -110,7 +121,8 @@ def draw_element(canvas, e: dict, t: float):
         a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
         p = motion.in_out((t - e.get("_curl_start", start)) / e.get("curl_duration", 0.8))
         shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0),
-                          style.color(e.get("rim")) if e.get("rim") else None)
+                          style.color(e.get("rim")) if e.get("rim") else None,
+                          style.color(e.get("legs")) if e.get("legs") else None, e.get("stride", 1.3))
     elif kind == "cells":
         shapes.cells(canvas, 0, 0, size, tint("#7a2a9a"), t, e.get("count", 14), e.get("seed", 0))
     elif kind == "drop":
@@ -176,7 +188,29 @@ def fixed(e: dict) -> bool:
     return e.get("fixed", e["type"] == "title")
 
 
-ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image", "lens", "focus") + PROPS
+ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image", "lens", "focus",
+                 "crowd") + PROPS
+
+
+def crowd_members(e: dict) -> list[dict]:
+    """Expand a `crowd` into `count` copies of its `of` element scattered over `area` [x0, y0, x1, y1], each with its
+    own size, seed and drift, so several things move at once (measured: ~2-3 independent movers per 2.5 s)."""
+    x0, y0, x1, y1 = e.get("area", (0.0, 0.3, 1.0, 0.8))
+    base = {k: v for k, v in e.items() if k not in ("type", "of", "count", "area", "pos", "size", "drift", "spread")}
+    base.update(e.get("of", {"type": "tardigrade"}))
+    n, size, spread = e.get("count", 5), e.get("size", 0.12), e.get("spread", 0.35)
+    vx, vy = e.get("drift", (0.04, 0.0))
+    out = []
+    for i in range(n):
+        r = [(math.sin((i + 1) * k * 12.9898 + e.get("seed", 0)) * 43758.5453) % 1.0 for k in (1, 2, 3, 4)]
+        m = dict(base, pos=[x0 + (x1 - x0) * (i + 0.5 * r[0]) / n, y0 + (y1 - y0) * r[1]],
+                 size=size * (1 - spread / 2 + spread * r[2]), seed=e.get("seed", 0) + i * 0.37 + r[3])
+        m["drift"] = [vx * (0.7 + 0.6 * r[3]), vy * (0.7 + 0.6 * r[0])]
+        m.setdefault("wrap", [x0 - 0.1, x1 + 0.1])
+        if m["drift"][0] < 0:
+            m["flip"] = True
+        out.append(m)
+    return out
 
 
 class FlatShotView(View):
@@ -274,6 +308,9 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
             e["_curl_start"] = local(e["curl_at"])
         if e["type"] == "image":
             e["_image"] = skia.Image.open(str(root / e["path"]))
+        if e["type"] == "crowd":
+            e["_members"] = [dict(m, _start=e["_start"], **({"_end": e["_end"]} if "_end" in e else {}))
+                             for m in crowd_members(e)]
     return shot
 
 

@@ -2,6 +2,7 @@
 
 Measured look: no dark outlines, most shapes carry a soft gradient, glow on bright objects, minimal texture."""
 
+import colorsys
 import math
 from functools import lru_cache
 
@@ -24,12 +25,23 @@ SHADOW_TONE = "#2b0b5c"  # shadows shift toward indigo instead of grey (measured
 LIGHT_TONE = "#fffbea"
 
 
+def hue_toward(color, target: float, degrees: float, sat: float = 0.0):
+    """Rotate `color`'s hue up to `degrees` toward `target` (0-360) and nudge its saturation."""
+    r, g, b = mix(color, color, 0)
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    d = (target / 360 - h + 0.5) % 1.0 - 0.5
+    h = (h + max(-degrees / 360, min(degrees / 360, d))) % 1.0
+    return colorsys.hsv_to_rgb(h, max(0.0, min(1.0, s + sat)), v)
+
+
 def lighter(color, k: float = 0.25):
-    return mix(color, LIGHT_TONE, k)
+    """Lit tone: paler and warmer (hue turns toward yellow, as the measured highlights do)."""
+    return mix(hue_toward(color, 50, 40 * k), LIGHT_TONE, k)
 
 
 def darker(color, k: float = 0.25):
-    return mix(color, SHADOW_TONE, k * 1.15)
+    """Shadow tone: deeper and cooler, never grey (measured ~14-18 degrees of hue shift toward blue-violet)."""
+    return mix(hue_toward(color, 255, 60 * k, 0.12 * k), SHADOW_TONE, k * 1.15)
 
 
 def linear_paint(top, bottom, y0: float, y1: float, x: float = 0.0, alpha: float = 1.0) -> skia.Paint:
@@ -212,10 +224,15 @@ def arrow(canvas, x0, y0, x1, y1, color="#ffffff", width=14.0, progress: float =
 
 # ---------------------------------------------------------------- props and creatures
 
-def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mood="happy", seed=0.0, rim=None):
+def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mood="happy", seed=0.0, rim=None,
+               legs=None, stride: float = 1.3):
     """Original cartoon water bear facing right, centred on (x, y); `size` is its body length.
-    `curl` 0 -> 1 morphs it into a dried, sleeping 'tun' ball. `rim` adds a coloured back-light edge."""
+    `curl` 0 -> 1 morphs it into a dried, sleeping 'tun' ball. `rim` adds a coloured back-light edge.
+    Legs default to a neighbouring cooler hue with warm tips (one creature carries 4-5 tones, not one);
+    `stride` is steps per second."""
     ink = "#5a2a3a"
+    legs = legs or hue_toward(color, 280, 28, 0.08)
+    tips = hue_toward(color, 30, 30, 0.1)
     if curl < 1:
         s = 1 - curl
         canvas.save()
@@ -224,15 +241,21 @@ def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mo
         L, H = size, size * 0.46
         for i in range(4):  # stubby legs with tiny claws, walking
             lx = -L * 0.32 + i * L * 0.215
-            lift = max(0.0, math.sin(2 * math.pi * (t * 1.3 + i * 0.25 + seed))) * H * 0.1
-            leg = skia.Rect.MakeXYWH(lx - L * 0.06, H * 0.15 - lift, L * 0.12, H * 0.45)
-            canvas.drawRRect(skia.RRect.MakeRectXY(leg, L * 0.06, L * 0.06), paint(darker(color, 0.3)))
-            canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(lx - L * 0.06, H * 0.15 - lift, L * 0.05, H * 0.4),
-                                                   L * 0.025, L * 0.025), paint(darker(color, 0.12)))
+            phase = 2 * math.pi * (t * stride + i * 0.25 + seed)
+            lift = max(0.0, math.sin(phase)) * H * 0.1
+            canvas.save()
+            canvas.translate(lx, H * 0.15)
+            canvas.rotate(12 * math.cos(phase) * min(1.0, stride / 1.3))
+            leg = skia.Rect.MakeXYWH(-L * 0.06, -lift, L * 0.12, H * 0.6)
+            canvas.drawRRect(skia.RRect.MakeRectXY(leg, L * 0.06, L * 0.06),
+                             linear_paint(darker(legs, 0.3), tips, H * 0.2 - lift, H * 0.6 - lift))
+            canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-L * 0.06, -lift, L * 0.05, H * 0.55),
+                                                   L * 0.025, L * 0.025), paint(lighter(legs, 0.1), 0.6))
             claw = paint("#fff1e6", stroke=L * 0.016)
             claw.setStrokeCap(skia.Paint.kRound_Cap)
             for c in (-1, 0, 1):
-                canvas.drawLine(lx + c * L * 0.024, H * 0.58 - lift, lx + c * L * 0.036, H * 0.67 - lift, claw)
+                canvas.drawLine(c * L * 0.024, H * 0.58 - lift, c * L * 0.036, H * 0.67 - lift, claw)
+            canvas.restore()
         body = skia.Path()
         for i in range(4):  # chubby segments
             seg = skia.Path()
@@ -253,6 +276,13 @@ def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mo
             h = math.sin(i * 12.9898 + 4.1) * 43758.5453
             f = h - math.floor(h)
             canvas.drawCircle(-L * 0.38 + i * L * 0.11, -H * (0.18 + 0.18 * f), H * (0.035 + 0.025 * f), paint(darker(color, 0.12), 0.7))
+        mark = paint(lighter(color, 0.5), 0.8, stroke=H * 0.045)  # short light dashes: surface markings, like specks on a shell
+        mark.setStrokeCap(skia.Paint.kRound_Cap)
+        for i in range(6):
+            h = math.sin(i * 78.233 + 1.7) * 43758.5453
+            f = h - math.floor(h)
+            mx, my = -L * 0.36 + i * L * 0.14, -H * (0.3 + 0.08 * f)
+            canvas.drawLine(mx, my, mx + L * 0.025, my - H * 0.06, mark)
         canvas.restore()
         shine = paint(lighter(color, 0.65), 0.9, stroke=L * 0.022)
         shine.setStrokeCap(skia.Paint.kRound_Cap)
