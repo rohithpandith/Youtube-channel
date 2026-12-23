@@ -212,9 +212,9 @@ def arrow(canvas, x0, y0, x1, y1, color="#ffffff", width=14.0, progress: float =
 
 # ---------------------------------------------------------------- props and creatures
 
-def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mood="happy", seed=0.0):
+def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mood="happy", seed=0.0, rim=None):
     """Original cartoon water bear facing right, centred on (x, y); `size` is its body length.
-    `curl` 0 -> 1 morphs it into a dried, sleeping 'tun' ball."""
+    `curl` 0 -> 1 morphs it into a dried, sleeping 'tun' ball. `rim` adds a coloured back-light edge."""
     ink = "#5a2a3a"
     if curl < 1:
         s = 1 - curl
@@ -225,25 +225,41 @@ def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mo
         for i in range(4):  # stubby legs with tiny claws, walking
             lx = -L * 0.32 + i * L * 0.215
             lift = max(0.0, math.sin(2 * math.pi * (t * 1.3 + i * 0.25 + seed))) * H * 0.1
-            leg = skia.Rect.MakeXYWH(lx - L * 0.055, H * 0.15 - lift, L * 0.11, H * 0.45)
-            canvas.drawRRect(skia.RRect.MakeRectXY(leg, L * 0.055, L * 0.055), paint(darker(color, 0.14)))
+            leg = skia.Rect.MakeXYWH(lx - L * 0.06, H * 0.15 - lift, L * 0.12, H * 0.45)
+            canvas.drawRRect(skia.RRect.MakeRectXY(leg, L * 0.06, L * 0.06), paint(darker(color, 0.3)))
+            canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(lx - L * 0.06, H * 0.15 - lift, L * 0.05, H * 0.4),
+                                                   L * 0.025, L * 0.025), paint(darker(color, 0.12)))
+            claw = paint("#fff1e6", stroke=L * 0.016)
+            claw.setStrokeCap(skia.Paint.kRound_Cap)
             for c in (-1, 0, 1):
-                canvas.drawLine(lx + c * L * 0.022, H * 0.58 - lift, lx + c * L * 0.034, H * 0.68 - lift,
-                                paint(ink, stroke=L * 0.013))
+                canvas.drawLine(lx + c * L * 0.024, H * 0.58 - lift, lx + c * L * 0.036, H * 0.67 - lift, claw)
         body = skia.Path()
         for i in range(4):  # chubby segments
             seg = skia.Path()
             seg.addCircle(-L * 0.3 + i * L * 0.2, math.sin(t * 2 + i) * H * 0.02, H * (0.46 + 0.04 * (i in (1, 2))))
             body = skia.Op(body, seg, skia.PathOp.kUnion_PathOp)
-        shade(canvas, body, color, amount=0.2)
+        shade(canvas, body, color, amount=0.3)
         canvas.save()
         canvas.clipPath(body, doAntiAlias=True)
+        band = skia.Path(body)  # hard cel shadow along the underside
+        band.offset(0, -H * 0.2)
+        under = skia.Op(body, band, skia.PathOp.kDifference_PathOp)
+        if under is not None:
+            canvas.drawPath(under, paint(darker(color, 0.28), 0.85))
+        if rim:
+            rim_light(canvas, body, rim, H * 0.07)
         canvas.drawOval(skia.Rect.MakeXYWH(-L * 0.5, H * 0.12, L * 1.0, H * 0.6), paint(lighter(color, 0.2), 0.45))  # belly
         for i in range(7):  # freckles
             h = math.sin(i * 12.9898 + 4.1) * 43758.5453
             f = h - math.floor(h)
             canvas.drawCircle(-L * 0.38 + i * L * 0.11, -H * (0.18 + 0.18 * f), H * (0.035 + 0.025 * f), paint(darker(color, 0.12), 0.7))
         canvas.restore()
+        shine = paint(lighter(color, 0.65), 0.9, stroke=L * 0.022)
+        shine.setStrokeCap(skia.Paint.kRound_Cap)
+        for i in range(4):  # inner highlight stroke on each segment, lit from the top-left
+            cr = H * (0.46 + 0.04 * (i in (1, 2))) * 0.78
+            cx, cy = -L * 0.3 + i * L * 0.2, math.sin(t * 2 + i) * H * 0.02
+            canvas.drawArc(skia.Rect.MakeXYWH(cx - cr, cy - cr, 2 * cr, 2 * cr), 200, 50, False, shine)
         for i in range(3):  # segment creases
             cx = -L * 0.2 + i * L * 0.2
             crease = skia.Path()
@@ -268,6 +284,13 @@ def tardigrade(canvas, x, y, size, color="#f4a886", t=0.0, curl: float = 0.0, mo
             fold.moveTo(x - r * 0.75, fy)
             fold.quadTo(x - r * 0.2, fy + r * 0.12, x + r * 0.15, fy)
             canvas.drawPath(fold, paint(darker(color, 0.25), 0.5, stroke=r * 0.04))
+        shine = paint(lighter(color, 0.65), 0.9, stroke=r * 0.07)
+        shine.setStrokeCap(skia.Paint.kRound_Cap)
+        canvas.drawArc(skia.Rect.MakeXYWH(x - r * 0.72, y - r * 0.72, r * 1.44, r * 1.44), 195, 55, False, shine)
+        if rim:
+            ring = skia.Path()
+            ring.addCircle(x, y, r * 0.98)
+            rim_light(canvas, ring, rim, r * 0.12)
         face(canvas, x + r * 0.15, y + r * 0.05, r * 0.9, "sleep", t, seed=seed)
 
 
@@ -566,6 +589,11 @@ def cracked_ground(canvas, x, y, size, color="#ffb02e", t=0.0, seed=0):
             m.setScale(cw * 0.56, ch * 0.52, cx, top + ch * 0.5)
             plate.transform(m)
             canvas.drawPath(plate, paint(mix(color, "#ffd36b", 0.35 * f)))
+            for k in range(2):  # little lit dashes: the long-form "detail marks" on big flat areas
+                mx = cx - cw * (0.22 - 0.16 * k) + cw * 0.1 * f
+                my = top + ch * (0.3 + 0.12 * k)
+                canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(mx, my, cw * (0.14 - 0.05 * k), ch * 0.07),
+                                                       ch * 0.035, ch * 0.035), paint(lighter(color, 0.45), 0.7))
             lip = skia.Path(plate)
             lip.offset(0, ch * 0.12)
             under = skia.Op(lip, plate, skia.PathOp.kDifference_PathOp)
@@ -573,3 +601,149 @@ def cracked_ground(canvas, x, y, size, color="#ffb02e", t=0.0, seed=0):
                 canvas.drawPath(under, paint(darker(color, 0.25)))
         top += ch
     canvas.restore()
+
+
+def magnifier(canvas, x, y, size, fill="#ffffff", target=None, t=0.0):
+    """Zoom-in callout: a circle of diameter `size` on (x, y) with a light cone to `target` (a point
+    in the same space). Put the zoomed content in later elements with `clip` set to this circle."""
+    r = size / 2
+    if target is not None:
+        tx, ty = target
+        d = math.hypot(x - tx, y - ty)
+        if d > r:
+            a = math.atan2(y - ty, x - tx)
+            off = math.asin(r / d)
+            cone = skia.Path()
+            cone.moveTo(tx, ty)
+            k = math.sqrt(d * d - r * r)
+            cone.lineTo(tx + k * math.cos(a - off), ty + k * math.sin(a - off))
+            cone.lineTo(x, y)
+            cone.lineTo(tx + k * math.cos(a + off), ty + k * math.sin(a + off))
+            cone.close()
+            canvas.drawPath(cone, paint("#ffffff", 0.18))
+        canvas.drawCircle(tx, ty, size * 0.035, paint("#ffffff", 0.95, stroke=size * 0.012))
+    canvas.drawCircle(x + size * 0.03, y + size * 0.04, r, paint(SHADOW_TONE, 0.35))
+    canvas.drawCircle(x, y, r, paint(fill))
+    canvas.drawCircle(x, y, r, paint("#ffffff", stroke=size * 0.035))
+    canvas.drawArc(skia.Rect.MakeXYWH(x - r * 0.86, y - r * 0.86, r * 1.72, r * 1.72), 200, 45, False,
+                   paint("#ffffff", 0.5, stroke=size * 0.02))
+
+
+def lens(canvas, width, height, x, y, size, rim="#2c2560"):
+    """Microscope view: everything outside a circle of diameter `size` on (x, y) goes dark.
+    `x`, `y` are relative to the canvas origin as drawn, `width`/`height` cover the frame."""
+    r = size / 2
+    outside = skia.Path()
+    outside.addRect(skia.Rect.MakeXYWH(-width * 2, -height * 2, width * 5, height * 5))
+    hole = skia.Path()
+    hole.addCircle(x, y, r)
+    outside = skia.Op(outside, hole, skia.PathOp.kDifference_PathOp)
+    canvas.drawPath(outside, paint("#0b0620", 0.96))
+    canvas.drawCircle(x, y, r, paint(rim, stroke=size * 0.05))
+    canvas.drawCircle(x, y, r * 0.975, paint(lighter(rim, 0.4), 0.8, stroke=size * 0.008))
+    p = skia.Paint(AntiAlias=True)
+    p.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y), r, [argb(SHADOW_TONE, 0), argb(SHADOW_TONE, 0),
+                                                                    argb(SHADOW_TONE, 0.35)], [0.0, 0.75, 1.0]))
+    canvas.drawCircle(x, y, r, p)
+
+
+def zap(canvas, x0, y0, x1, y1, color="#ffe500", width=12.0, progress=1.0, t=0.0, seed=0):
+    """Zig-zag energy bolt (radiation, electricity) that shoots from (x0, y0) toward (x1, y1)."""
+    if progress <= 0:
+        return
+    n = 8
+    dx, dy = x1 - x0, y1 - y0
+    L = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / L, dx / L
+    pts = []
+    for i in range(int(n * progress) + 1):
+        u = i / n
+        a = (width * 2.2) * (1 if i % 2 else -1) * (0 < i < n)
+        pts.append((x0 + dx * u + nx * a, y0 + dy * u + ny * a))
+    path = skia.Path()
+    path.moveTo(*pts[0])
+    for pt in pts[1:]:
+        path.lineTo(*pt)
+    flicker = 0.85 + 0.15 * math.sin(t * 30 + seed)
+    halo_p = paint(color, 0.35 * flicker, stroke=width * 2.6, blur=width * 0.8)
+    canvas.drawPath(path, halo_p)
+    core = paint(color, flicker, stroke=width)
+    core.setStrokeJoin(skia.Paint.kRound_Join)
+    core.setStrokeCap(skia.Paint.kRound_Cap)
+    canvas.drawPath(path, core)
+    canvas.drawPath(path, paint("#ffffff", 0.8 * flicker, stroke=width * 0.3))
+
+
+def star4(canvas, x, y, r, color="#ffffff", alpha=1.0):
+    path = skia.Path()
+    for i in range(8):
+        a = math.pi / 4 * i - math.pi / 2
+        rr = r if i % 2 == 0 else r * 0.28
+        px, py = x + rr * math.cos(a), y + rr * math.sin(a)
+        path.moveTo(px, py) if i == 0 else path.lineTo(px, py)
+    path.close()
+    canvas.drawPath(path, paint(color, alpha))
+
+
+def sparkles(canvas, x, y, size, color="#ffffff", t=0.0, count=9, seed=0):
+    """Burst of twinkling four-point stars inside a circle of diameter `size`; `t` is time since it appeared."""
+    for i in range(count):
+        h1 = math.sin(i * 12.9898 + seed * 7.7) * 43758.5453
+        h2 = math.sin(i * 78.233 + seed * 3.1) * 24634.6345
+        f1, f2 = h1 - math.floor(h1), h2 - math.floor(h2)
+        a = 2 * math.pi * f1
+        d = size / 2 * (0.35 + 0.65 * f2)
+        born = 0.05 * i
+        if t < born:
+            continue
+        grow = motion.pop(t, born, 0.3)
+        tw = 0.75 + 0.25 * math.sin(t * 6 + i * 2.1)
+        star4(canvas, x + d * math.cos(a), y + d * math.sin(a), size * (0.03 + 0.04 * f2) * grow * tw, color)
+
+
+def heat(canvas, x, y, size, color="#ffffff", t=0.0):
+    """Rising heat shimmer: three wavy strokes over a hot surface; `size` is their height."""
+    for k in (-1, 0, 1):
+        path = skia.Path()
+        for i in range(25):
+            u = i / 24
+            px = x + k * size * 0.35 + math.sin(u * 9 - t * 5 + k) * size * 0.06
+            py = y - u * size
+            path.moveTo(px, py) if i == 0 else path.lineTo(px, py)
+        wave = paint(color, 0.55, stroke=size * 0.035)
+        wave.setStrokeCap(skia.Paint.kRound_Cap)
+        canvas.drawPath(path, wave)
+
+
+def rim_light(canvas, path: skia.Path, color, width: float, away=(0.6, 0.8)):
+    """Coloured back-light: a sliver of `color` along the edge of `path` facing away from the key light."""
+    canvas.save()
+    canvas.clipPath(path, doAntiAlias=True)
+    inner = skia.Path(path)
+    inner.offset(-away[0] * width, -away[1] * width)
+    sliver = skia.Op(path, inner, skia.PathOp.kDifference_PathOp)
+    if sliver is not None:
+        canvas.drawPath(sliver, paint(color, 0.95))
+    canvas.restore()
+
+
+def cells(canvas, x, y, size, color="#7a2a9a", t=0.0, count=14, seed=0):
+    """Dim field of drifting round cells (tissue, a petri dish, a microscope slide) filling a square of
+    width `size` centred on (x, y): soft body, dotted membrane, darker nucleus with a lit edge."""
+    for i in range(count):
+        h = [math.sin((i + 1) * k * 12.9898 + seed * 4.1) * 43758.5453 for k in (1.0, 1.7, 2.3, 3.1)]
+        f = [v - math.floor(v) for v in h]
+        r = size * (0.06 + 0.07 * f[2])
+        cx = x - size / 2 + f[0] * size + math.sin(t * 0.3 + i) * size * 0.01
+        cy = y - size / 2 + f[1] * size + math.cos(t * 0.25 + i * 1.7) * size * 0.01
+        body = blob_path(cx, cy, r, t * 0.2, 0.08, int(seed * 7 + i))
+        tone = mix(color, SHADOW_TONE, 0.25 * f[3])
+        canvas.drawPath(body, paint(darker(tone, 0.25), 0.9))
+        inner = blob_path(cx - r * 0.06, cy - r * 0.06, r * 0.78, t * 0.2, 0.08, int(seed * 7 + i))
+        canvas.drawPath(inner, paint(tone, 0.9))
+        for j in range(10):
+            a = 2 * math.pi * j / 10 + f[3]
+            canvas.drawCircle(cx + r * 0.9 * math.cos(a), cy + r * 0.9 * math.sin(a), r * 0.05, paint(lighter(tone, 0.45), 0.7))
+        canvas.drawCircle(cx + r * 0.15, cy + r * 0.1, r * 0.3, paint(darker(tone, 0.45)))
+        canvas.drawArc(skia.Rect.MakeXYWH(cx + r * 0.15 - r * 0.24, cy + r * 0.1 - r * 0.24, r * 0.48, r * 0.48), 200, 60,
+                       False, paint(lighter(tone, 0.5), 0.8, stroke=r * 0.05))

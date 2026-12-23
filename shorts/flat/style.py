@@ -24,6 +24,12 @@ BACKGROUNDS = {
     "tangerine": ("#fda101", "#d34400"),
     "space": ("#021847", "#00086b"),
     "lilac": ("#e6e6fa", "#a68cf7"),
+    # sampled from 8 long-form films (k-means over 240 frames): about half of all pixels are these darks
+    "midnight": ("#09072c", "#1f0f46"),
+    "indigo": ("#1f0f46", "#2e1778"),
+    "abyss": ("#07020b", "#093e61"),
+    "ocean": ("#093e61", "#1c87d2"),
+    "lava": ("#6d1d21", "#d44915"),
 }
 ACCENTS = {
     "yellow": "#f4d408",
@@ -36,6 +42,14 @@ ACCENTS = {
     "teal": "#2ee6d6",
     "white": "#ffffff",
     "ink": "#1b1235",
+    # long-form accents (same k-means sample)
+    "neon": "#1cc7e8",
+    "rose": "#e46388",
+    "magenta": "#ac2b64",
+    "rust": "#d44915",
+    "gold": "#f2a91a",
+    "electric": "#6d25c3",
+    "lavender": "#c076e9",
 }
 # Title-card outline colour per background (white letters, thick outline).
 TITLE_OUTLINE = {"sunny": "#d60d59", "sky": "#2a35b0", "pink": "#7d1096", "forest": "#0d3b24"}

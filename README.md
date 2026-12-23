@@ -97,11 +97,15 @@ python tools/visual_metrics.py compare output/my_topic_metrics.json --reference 
 The spec lists scenes; each scene has narration `text` and one or more `shots` (the first starts with the scene, the
 others cut on their `at` word). A shot has a `background` (`night`, `violet`, `sunny`, `sky`, `pink`, `forest`,
 `ember`, `deep`, the colours sampled from the reference Shorts `lemon`, `aqua`, `grape`, `royal`, `sunset`,
-`tangerine`, `space`, `lilac`, or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`,
+`tangerine`, `space`, `lilac`, the darks sampled from the long-form films `midnight`, `indigo`, `abyss`, `ocean`, `lava`,
+or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`,
 and `elements` drawn in order. Optional lighting and depth: `spotlight` (`true` or `[x, y]`, soft glow behind the subject),
 `rays` (sun rays from the top-left corner), `particles` (number of floating specks; `particle_color`) and `vignette`
 (edge darkening, 0-1). Shading tints shadows indigo and adds a lit rim, so pick saturated base colours. Positions are fractions of the frame, sizes fractions of its width; colours are hex or an accent name
-(`yellow`, `cyan`, `pink`, `crimson`, `orange`, `purple`, `green`, `teal`, `white`).
+(`yellow`, `cyan`, `pink`, `crimson`, `orange`, `purple`, `green`, `teal`, `white`, and the long-form accents `neon`,
+`rose`, `magenta`, `rust`, `gold`, `electric`, `lavender`). The long-form look is about half dark navy/indigo with
+glowing accents on top; the Shorts look is brighter. Any element may set `clip: [x, y, diameter]` to draw only inside
+that circle (the content of a `magnifier`).
 
 | Element | Main fields |
 |---|---|
@@ -114,11 +118,17 @@ and `elements` drawn in order. Optional lighting and depth: `spotlight` (`true` 
 | `bar` | `size`, `value` (0-1), `color` |
 | `arrow` | `to` (end point), `color` |
 | `image` | `path` (your own PNG art, relative to the spec) |
-| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration` |
+| `tardigrade` | `size`, `color`, `mood` (`happy`, `surprised`, `dead`, `sleep`), `curl` (`[from, to]`, 0 = walking, 1 = dried ball), `curl_at`, `curl_duration`, `rim` (coloured back-light edge) |
 | `sun` / `cloud` / `earth` | `size`, `color`, `mood` (optional face); `earth` also `glow` |
 | `landscape` | layered hills with the horizon at `pos`; `size` (use > 1 under a moving camera), `color`, `haze` (far-hill tint) |
 | `leaf` | big foreground leaf (base at `pos`, pointing up); use `rotate` and place it partly off-frame to frame a shot |
 | `cracked_ground` | sun-baked cracked earth with its top edge at `pos`; `size`, `color` |
+| `magnifier` | zoom-in callout circle of diameter `size` with a light cone to `target`; put the zoomed content in later elements with `clip` |
+| `lens` | microscope view: darkens everything outside a circle of diameter `size` (use `fixed: true`, list it after the content) |
+| `zap` | zig-zag energy bolt toward `to` (radiation, electricity); `width`, `color` |
+| `sparkles` | burst of twinkling stars inside `size`; `count` |
+| `heat` | rising heat shimmer of height `size` |
+| `cells` | dim field of drifting cells filling a square of width `size`; `count`, `color` |
 | `glow` | soft payoff light to bloom behind the hero on its key word; `size`, `color`, `strength`, `spread` |
 | `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color` |
 

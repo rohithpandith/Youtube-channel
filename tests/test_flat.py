@@ -125,3 +125,19 @@ def test_lighting_fields_render(tmp_path):
     timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
     out = render(timeline, str(tmp_path / "light.png"), scale=0.25, still=0.5)
     assert out.stat().st_size > 5_000
+
+
+def test_callout_and_microscope_elements_render(tmp_path):
+    spec = {"scenes": [{"text": "Zoom in on the cell.", "shots": [{
+        "background": "midnight", "elements": [
+            {"type": "cells", "pos": [0.5, 0.5], "size": 1.0, "count": 6},
+            {"type": "tardigrade", "pos": [0.3, 0.7], "size": 0.1, "rim": "neon"},
+            {"type": "magnifier", "pos": [0.5, 0.35], "size": 0.5, "target": [0.3, 0.7]},
+            {"type": "tardigrade", "pos": [0.5, 0.35], "size": 0.4, "curl": [1, 1], "rim": "gold", "clip": [0.5, 0.35, 0.5]},
+            {"type": "zap", "pos": [0.9, 0.1], "to": [0.6, 0.4]},
+            {"type": "sparkles", "pos": [0.5, 0.6], "size": 0.5},
+            {"type": "heat", "pos": [0.5, 0.8], "size": 0.2},
+            {"type": "lens", "pos": [0.5, 0.5], "size": 0.9, "fixed": True}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts)
+    out = render(timeline, str(tmp_path / "zoom.png"), scale=0.25, still=0.8)
+    assert out.stat().st_size > 5_000

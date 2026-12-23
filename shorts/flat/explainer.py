@@ -58,6 +58,11 @@ def draw_element(canvas, e: dict, t: float):
         layer.setImageFilter(skia.ImageFilters.Blur(blur, blur))
         canvas.saveLayer(None, layer)
     canvas.save()
+    if e.get("clip"):  # draw only inside a circle, e.g. the content of a magnifier
+        cx, cy, cd = e["clip"]
+        circle = skia.Path()
+        circle.addCircle(cx * WIDTH, cy * HEIGHT, cd * WIDTH / 2 * 0.965)
+        canvas.clipPath(circle, doAntiAlias=True)
     canvas.translate(x, y)
     canvas.scale(s, s)
     if e.get("squash") and "_move_start" in e:  # squash-and-stretch on landing: the squash sells the weight
@@ -103,7 +108,10 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "tardigrade":
         a, b = e.get("curl", (0.0, 0.0)) if isinstance(e.get("curl"), (list, tuple)) else (e.get("curl", 0.0),) * 2
         p = motion.in_out((t - e.get("_curl_start", start)) / e.get("curl_duration", 0.8))
-        shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0))
+        shapes.tardigrade(canvas, 0, 0, size, tint("#f4a886"), t, a + (b - a) * p, e.get("mood", "happy"), e.get("seed", 0),
+                          style.color(e.get("rim")) if e.get("rim") else None)
+    elif kind == "cells":
+        shapes.cells(canvas, 0, 0, size, tint("#7a2a9a"), t, e.get("count", 14), e.get("seed", 0))
     elif kind == "drop":
         shapes.drop(canvas, 0, 0, size, tint("#38b6ff"))
     elif kind == "sun":
@@ -118,6 +126,19 @@ def draw_element(canvas, e: dict, t: float):
         shapes.cracked_ground(canvas, 0, 0, size, tint("#ffb02e"), t, e.get("seed", 0))
     elif kind == "earth":
         shapes.earth(canvas, 0, 0, size, tint("#1f5bff"), t, e.get("mood"), e.get("glow", 0.6))
+    elif kind == "magnifier":
+        tx, ty = _xy(e, "target") if e.get("target") else (None, None)
+        shapes.magnifier(canvas, 0, 0, size, tint("#ffffff"), None if tx is None else ((tx - x) / s, (ty - y) / s), t)
+    elif kind == "lens":
+        shapes.lens(canvas, WIDTH, HEIGHT, 0, 0, size, tint("#2c2560"))
+    elif kind == "zap":
+        tx, ty = _xy(e, "to")
+        p = motion.in_out((t - start) / e.get("draw", 0.35))
+        shapes.zap(canvas, 0, 0, (tx - x) / s, (ty - y) / s, tint("#ffe500"), e.get("width", 12), p, t, e.get("seed", 0))
+    elif kind == "sparkles":
+        shapes.sparkles(canvas, 0, 0, size, tint("#ffffff"), t - start, e.get("count", 9), e.get("seed", 0))
+    elif kind == "heat":
+        shapes.heat(canvas, 0, 0, size, tint("#ffffff"), t)
     elif kind == "glow":
         shapes.halo(canvas, 0, 0, size / 2, tint("#ffffff"), e.get("strength", 0.6), e.get("spread", 2.2))
     elif kind == "ruler":
@@ -142,7 +163,7 @@ def draw_element(canvas, e: dict, t: float):
         canvas.restore()
 
 
-PROPS = ("glow", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
+PROPS = ("glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
          "leaf", "cracked_ground")
 
 
@@ -151,7 +172,7 @@ def fixed(e: dict) -> bool:
     return e.get("fixed", e["type"] == "title")
 
 
-ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image") + PROPS
+ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image", "lens") + PROPS
 
 
 class FlatShotView(View):
@@ -222,7 +243,7 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
         e["_start"] = local(e["at"]) if e.get("at") else e.get("delay", 0.0)
         if e.get("until"):
             e["_end"] = cue_time(words, e["until"], shot_start + e["_start"] + 1e-3) - shot_start
-        if e.get("to") and e["type"] != "arrow":
+        if e.get("to") and e["type"] not in ("arrow", "zap"):
             e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
         if e.get("curl_at"):
             e["_curl_start"] = local(e["curl_at"])
