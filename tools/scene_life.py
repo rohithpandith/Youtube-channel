@@ -151,8 +151,10 @@ def colour(path, start, dur, n=30):
 def cmd_measure(a):
     total = duration(a.video)
     start = a.start if a.start is not None else (30.0 if total > 150 else 0.0)
+    if a.duration is not None and a.duration <= 0:
+        raise SystemExit("--duration must be positive")
     dur = a.duration if a.duration is not None else min(200.0, 0.8 * total - start) if total > 150 else 0.0
-    if dur <= 0:
+    if a.duration is None and dur <= 0:
         dur = total - start
     if dur <= 0:
         raise SystemExit(f"--start {start} is past the end of the video ({total:.1f} s)")
