@@ -92,6 +92,10 @@ python make_explainer.py --spec explainers/my_topic.json
 # Measure the render and compare it with the reference bands (pip install -r requirements-qa.txt; needs ffmpeg/ffprobe)
 python tools/visual_metrics.py measure output/my_topic.mp4 --label mine --out output/my_topic_metrics.json
 python tools/visual_metrics.py compare output/my_topic_metrics.json --reference shorts/flat/reference/shorts.json
+
+# How alive it is: things moving on their own (camera move subtracted), their speed, and colour ramps / hue shifts
+python tools/scene_life.py measure output/my_topic.mp4 --out output/my_topic_life.json
+python tools/scene_life.py compare output/my_topic_life.json --reference shorts/flat/reference/life.json
 ```
 
 The spec lists scenes; each scene has narration `text` and one or more `shots` (the first starts with the scene, the
@@ -148,9 +152,10 @@ Every element also takes `pos`, `at` (word it pops in on), `until` (word it leav
 foreground/background layers; keep blurred foreground in the corners, clear of captions), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s),
 `drift` (`[vx, vy]`, steady travel in frames per second; `wrap` `[x0, x1]` loops it), `sway` (degrees of rocking, every
 `sway_period` s; for plants and hanging things) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
-whose words are already on screen (the title). The long-form films keep 2-3 things moving at once in most 2.5 s
-windows and let the subjects (not the camera) do most of the moving, so give each shot a crowd, drift or sway besides
-the hero. Shading is hue-shifted: `darker` turns toward blue-violet and `lighter` toward warm yellow, so every colour
+whose words are already on screen (the title). Measured on 11 long-form films (`reference/life.json`): a 2.5 s
+window has about 3 things moving on their own (2-5), 2 of them big, travelling slowly (about 5% of the frame width per
+second); about 60% of the frame moves at some point and the camera holds in about 80% of windows. So give each shot a
+crowd, drift or sway besides the hero, keep drifts slow, and do not make every star and speck twinkle. Shading is hue-shifted: `darker` turns toward blue-violet and `lighter` toward warm yellow, so every colour
 gets a 4-5 tone ramp instead of one flat tone. After rendering, the script is checked against the measured hook
 length, sentence length and pace, and any mismatch is printed.
 
