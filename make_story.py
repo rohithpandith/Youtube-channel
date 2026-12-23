@@ -69,7 +69,7 @@ def make_story(story_path: str, output: str | None = None, preview: bool = False
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--story", required=True, help="Path to a story.json, e.g. stories/space_sandwich/story.json.")
+    parser.add_argument("--story", required=True, help="Path to a story.json, e.g. stories/my_story/story.json.")
     parser.add_argument("--output", help="Output MP4 path (default: output/<story folder>.mp4).")
     parser.add_argument("--preview", action="store_true", help="Fast half-resolution render to check the result.")
     parser.add_argument("--still", type=float, metavar="SECONDS", help="Only render one PNG frame at this time.")

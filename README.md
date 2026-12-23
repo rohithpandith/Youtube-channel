@@ -13,8 +13,7 @@ Both can upload straight to YouTube.
 
 ## Story Shorts (narrated, illustrated)
 
-Each story is a folder in `stories/` with a `story.json` and one image per scene
-(see `stories/space_sandwich/`). Each scene has:
+Each story is a folder (e.g. `stories/my_story/`) with a `story.json` and one image per scene. Each scene has:
 
 - `text`: what the narrator says. Wrap words in `*stars*` to show them in yellow in the captions.
 - `image`: the scene picture (portrait, ideally 9:16 or 2:3). It is cropped to 1080×1920 and slowly zoomed/panned.
@@ -33,16 +32,26 @@ The scene lasts as long as its narration. Story-level options: `voice` (any
 default `en-US-AndrewNeural`), `rate` (e.g. `+16%`), `pitch` (e.g. `+14Hz`), `music` / `music_volume` (quiet generated background pad),
 `transition` (seconds), `tail` (silent seconds after the last line, default 1.5, covers the fade-out), `caption` (`size`, `y`, `color`, `emphasis_color`) and a `youtube` section for uploads.
 
+```json
+{
+  "voice": "en-US-GuyNeural",
+  "scenes": [
+    {"text": "In *1965*, an astronaut smuggled a sandwich into space.", "image": "s01.png",
+     "prompt": "comic-style astronaut grinning at a sandwich inside a space capsule"}
+  ]
+}
+```
+
 ```bash
-# Check one frame, then render -> output/space_sandwich.mp4 (~3 min on a laptop CPU)
-python make_story.py --story stories/space_sandwich/story.json --still 4 --output output/frame.png
-python make_story.py --story stories/space_sandwich/story.json
+# Check one frame, then render -> output/my_story.mp4 (~3 min on a laptop CPU)
+python make_story.py --story stories/my_story/story.json --still 4 --output output/frame.png
+python make_story.py --story stories/my_story/story.json
 
 # Create any missing scene images from their prompts with Gemini (needs a paid GEMINI_API_KEY, ~$0.03-0.07/image)
 python make_story.py --story stories/my_story/story.json --generate-images
 
 # Render and upload
-python make_story.py --story stories/space_sandwich/story.json --upload --privacy private
+python make_story.py --story stories/my_story/story.json --upload --privacy private
 ```
 
 ### Animated scenes (free, needs a GPU)
@@ -54,9 +63,9 @@ clips automatically.
 
 ```bash
 pip install -r requirements.txt -r requirements-gpu.txt
-python animate_story.py --story stories/space_sandwich/story.json            # all scenes without a clip
-python animate_story.py --story stories/space_sandwich/story.json --scenes 3,8 --seed 1   # redo two scenes
-python make_story.py --story stories/space_sandwich/story.json
+python animate_story.py --story stories/my_story/story.json            # all scenes without a clip
+python animate_story.py --story stories/my_story/story.json --scenes 3,8 --seed 1   # redo two scenes
+python make_story.py --story stories/my_story/story.json
 ```
 
 - The voice-over uses Microsoft Edge's free online voices (`edge-tts`, no key) and is cached in `output/.tts_cache`.
@@ -65,35 +74,35 @@ python make_story.py --story stories/space_sandwich/story.json
 
 ## Space Shorts (code-drawn)
 
-Each video is described by a JSON spec in `specs/`. Edit the text, facts and objects there; no code changes needed.
+Each video is described by a JSON spec (e.g. `specs/my_video.json`) whose `template` picks the animation. Edit the text, facts and objects there; no code changes needed.
 
-| Spec | Template | What it shows |
-| --- | --- | --- |
-| `specs/milky_way_tour.json` | `star_tour` | Milky Way overview, then each star system (stars, planets, orbits) with captions. |
-| `specs/planet_sizes.json` | `size_comparison` | Objects lined up by true size while the camera zooms out. |
-| `specs/solar_motion.json` | `solar_motion` | One continuous shot: the Milky Way, then a zoom onto the Sun as it orbits the galaxy, pulling all 8 planets into spirals, each with a live speed arrow. |
-| `specs/solar_vortex.json` | `solar_vortex` | Close, swooping 3D camera riding with the Sun: planets and the asteroid belt loop into spirals behind it, each planet labelled with its speed. |
+| Template | What it shows |
+| --- | --- |
+| `star_tour` | Milky Way overview, then each star system (stars, planets, orbits) with captions. |
+| `size_comparison` | Objects lined up by true size while the camera zooms out. |
+| `solar_motion` | One continuous shot: the Milky Way, then a zoom onto the Sun as it orbits the galaxy, pulling all 8 planets into spirals, each with a live speed arrow. |
+| `solar_vortex` | Close, swooping 3D camera riding with the Sun: planets and the asteroid belt loop into spirals behind it, each planet labelled with its speed. |
 
 ```bash
 pip install -r requirements.txt
 
 # Quick half-resolution preview (~1–2 min)
-python make_short.py --spec specs/milky_way_tour.json --preview
+python make_short.py --spec specs/my_video.json --preview
 
-# Full 1080x1920 30 fps render -> output/milky_way_tour.mp4
-python make_short.py --spec specs/milky_way_tour.json
+# Full 1080x1920 30 fps render -> output/my_video.mp4
+python make_short.py --spec specs/my_video.json
 
 # Check a single frame (here at 16 s) as a PNG
-python make_short.py --spec specs/milky_way_tour.json --still 16 --output output/frame.png
+python make_short.py --spec specs/my_video.json --still 16 --output output/frame.png
 
 # Render and upload as a Short (title/description/tags come from the spec's "youtube" section)
-python make_short.py --spec specs/planet_sizes.json --upload --privacy private
+python make_short.py --spec specs/my_video.json --upload --privacy private
 ```
 
 - Audio: a generated ambient track is added by default. Use `--music song.mp3` for your own track
-  (looped and faded) or `--no-music` for silence. A spec with `"music": false` (e.g. `solar_vortex`) is
+  (looped and faded) or `--no-music` for silence. A spec with `"music": false` is
   silent unless `--music` is given, so you can add a song in the YouTube Shorts editor.
-- New video: copy a spec, change `hook`, captions, `systems`/`objects` and the `youtube` section.
+- New video: start from the minimal spec for its template in `tests/test_shorts.py`, then add `hook`, captions and a `youtube` section.
 - Uploading needs `client_secrets.json` (see [YouTube Data API v3](#2-youtube-data-api-v3-oauth-credentials) below);
   no Gemini key is needed.
 - Fonts: [Inter](https://rsms.me/inter/) (SIL Open Font License, `assets/fonts/OFL.txt`).

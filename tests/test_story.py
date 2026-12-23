@@ -15,7 +15,16 @@ from shorts.narration import Speech  # noqa: E402
 from shorts.render import render  # noqa: E402
 from shorts.story import build, plain_text, shot_starts  # noqa: E402
 
-STORIES = sorted((ROOT / "stories").glob("*/story.json"))
+
+
+def make_images(folder, *names):
+    import skia
+
+    for i, name in enumerate(names):
+        pixels = np.zeros((300, 200, 4), np.uint8)
+        pixels[..., i % 3] = np.linspace(60, 255, 300, dtype=np.uint8)[:, None]
+        pixels[..., 3] = 255
+        skia.Image.fromarray(pixels).save(str(folder / name), skia.kPNG)
 
 
 def fake_tts(text, voice, rate, pitch):
@@ -23,12 +32,18 @@ def fake_tts(text, voice, rate, pitch):
     return Speech(np.zeros((int(0.3 * len(words) * RATE) + RATE // 2, 2)), words)
 
 
-@pytest.mark.parametrize("story_path", STORIES, ids=lambda p: p.parent.name)
-def test_story_builds(story_path, tmp_path):
+def test_story_builds(tmp_path):
+    make_images(tmp_path, "s01.png", "s02.png", "s03.png")
+    story_path = tmp_path / "story.json"
+    story_path.write_text(json.dumps({"scenes": [
+        {"text": "In *1965* an astronaut packed a secret snack for a very short trip.", "image": "s01.png"},
+        {"text": "Nobody on the ground knew about it until the crew was already in orbit.", "image": "s02.png",
+         "shots": [{"image": "s02.png"}, {"image": "s03.png", "at": "until"}]},
+        {"text": "It became one of the strangest stories of the whole space race.", "image": "s03.png",
+         "move": "pull_out"},
+    ]}))
     story = load_story(str(story_path))
-    for scene in story["scenes"]:
-        assert (story_path.parent / scene["image"]).exists()
-    timeline, samples = build(story, story_path.parent, tts=fake_tts)
+    timeline, samples = build(story, tmp_path, tts=fake_tts)
     assert 15 < timeline.duration < 180
     assert samples.shape[1] == 2 and len(samples) >= timeline.duration * RATE
     assert any(w[3] for w in timeline.words)
@@ -79,26 +94,18 @@ def test_clip_scene_plays_then_bounces_back(tmp_path):
 
 
 def test_story_uses_clip_when_present(tmp_path):
-    import shutil
-
     from shorts.story import ClipView, ImageView
 
-    src = ROOT / "stories/space_sandwich"
     story = {"scenes": [{"text": "One *two*.", "image": "s01.jpg"}, {"text": "Three.", "image": "s02.jpg"}],
              "music": False}
-    shutil.copy(src / "s01.jpg", tmp_path / "s01.jpg")
-    shutil.copy(src / "s02.jpg", tmp_path / "s02.jpg")
+    make_images(tmp_path, "s01.jpg", "s02.jpg")
     (tmp_path / "s02.mp4").write_bytes(b"")
     timeline, _ = build(story, tmp_path, tts=fake_tts)
     assert type(timeline.views[0]) is ImageView and type(timeline.views[1]) is ClipView
 
 
 def test_scene_shots_cut_on_their_words(tmp_path):
-    import shutil
-
-    src = ROOT / "stories/space_sandwich"
-    for name in ("s01.jpg", "s02.jpg"):
-        shutil.copy(src / name, tmp_path / name)
+    make_images(tmp_path, "s01.jpg", "s02.jpg")
     story = {"scenes": [{"text": "One two three four.", "image": "s01.jpg",
                          "shots": [{"image": "s01.jpg"}, {"image": "s02.jpg", "at": "three"}]}],
              "music": False, "lead": 0.0}
