@@ -66,13 +66,13 @@ class ImageView(View):
 
 class ClipView(ImageView):
     """An animated scene clip, slowed down to fill the narration, under a gentle camera move.
-    If the clip is still too short it plays backward, then forward again. `start` skips a glitchy opening and `end` drops a glitchy ending (seconds into the clip)."""
+    If the clip is still too short it plays backward, then forward again, or with `hold` freezes on its last frame (so a finished action isn't played in reverse). `start` skips a glitchy opening and `end` drops a glitchy ending (seconds into the clip)."""
 
     MIN_SPEED = 0.6
 
-    def __init__(self, path: Path, duration: float, move: str, start: float = 0.0, end: float | None = None):
+    def __init__(self, path: Path, duration: float, move: str, start: float = 0.0, end: float | None = None, hold: bool = False):
         super().__init__(path, duration, move)
-        self.start, self.end = start, end
+        self.start, self.end, self.hold = start, end, hold
         z0, z1, a, b = self.move
         self.move = (1 + (z0 - 1) / 2, 1 + (z1 - 1) / 2, a, b)  # the clip already moves; keep the camera subtle
 
@@ -97,10 +97,14 @@ class ClipView(ImageView):
 
     def frame(self, canvas, t, rect):
         # Nearest frame, no cross-fading: blending two different poses shows see-through double limbs.
-        # Clips shorter than the scene play forward, then backward (ping-pong) instead of freezing.
+        # Clips shorter than the scene play forward, then backward (ping-pong), unless `hold` freezes the last frame.
         n = len(self.frames)
-        pos = int(max(t, 0.0) * self.speed * self.fps) % max(2 * (n - 1), 1)
-        i = pos if pos < n else 2 * (n - 1) - pos
+        pos = int(max(t, 0.0) * self.speed * self.fps)
+        if self.hold:
+            i = min(pos, n - 1)
+        else:
+            pos %= max(2 * (n - 1), 1)
+            i = pos if pos < n else 2 * (n - 1) - pos
         src = skia.Rect.MakeWH(self.image.width(), self.image.height())
         canvas.drawImageRect(self.frames[i], src, rect, self.sampling)
 
@@ -196,7 +200,7 @@ def build(story: dict, root: Path, tts=speak):
             end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
             clip = root / shot.get("clip", Path(shot["image"]).with_suffix(".mp4"))
             if clip.exists():
-                view = ClipView(clip, end - start, shot.get("move", move), shot.get("start", 0.0), shot.get("end"))
+                view = ClipView(clip, end - start, shot.get("move", move), shot.get("start", 0.0), shot.get("end"), shot.get("hold", False))
             else:
                 view = ImageView(root / shot["image"], end - start, shot.get("move", move))
             view.hard_cut = k > 0
