@@ -146,7 +146,7 @@ def test_callout_and_microscope_elements_render(tmp_path):
 @pytest.mark.parametrize("kind", [k for k in explainer.transitions.TYPES if k != "cut"])
 def test_transitions_blend_two_shots(tmp_path, kind):
     tr = {"type": kind, "hold": True} if kind == "inset" else kind
-    spec = {"scenes": [{"text": "One two three four five six.", "shots": [
+    spec = {"scenes": [{"text": "One two three four five six seven eight nine ten.", "shots": [
         {"background": "midnight", "elements": [{"type": "ball", "pos": [0.5, 0.5], "size": 0.4, "color": "rose"}]},
         {"at": "four", "background": "sunny", "transition": tr, "elements": [
             {"type": "ball", "pos": [0.5, 0.5], "size": 0.3, "color": "neon"},

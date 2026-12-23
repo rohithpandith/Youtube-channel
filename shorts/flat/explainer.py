@@ -183,6 +183,8 @@ class FlatShotView(View):
     def __init__(self, shot: dict, duration: float):
         self.shot, self.duration = shot, duration
         self.transition = transitions.parse(shot.get("transition"))
+        if self.transition:  # never let a blend run into the next cut
+            self.transition["duration"] = min(self.transition["duration"], 0.7 * duration)
         self.top, self.bottom = style.background(shot.get("background", "night"))
         self.camera = motion.Camera2D(shot.get("camera", "static"), duration, shot.get("zoom_rate", 0.06),
                                       shot.get("pan_rate", 0.05), tuple(shot.get("direction", (1, 0))),

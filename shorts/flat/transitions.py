@@ -9,8 +9,9 @@ import skia
 from ..draw import HEIGHT, WIDTH, paint
 from . import motion, shapes, style
 
-DURATIONS = {"dissolve": 0.5, "dip": 0.7, "flash": 0.3, "push": 0.5, "whip": 0.3, "wipe": 0.5, "iris": 0.6,
-             "zoom_through": 0.9, "inset": 0.8, "expand": 0.7, "doors": 0.5, "sweep": 0.7}
+# Measured on the long-form films: the visible change spans ~0.8 s (median, 0.3-2 s), plus slow eased tails.
+DURATIONS = {"dissolve": 1.0, "dip": 1.4, "flash": 0.6, "push": 1.0, "whip": 0.6, "wipe": 1.0, "iris": 1.2,
+             "zoom_through": 1.6, "inset": 1.4, "expand": 1.2, "doors": 1.0, "sweep": 1.2}
 TYPES = ("cut",) + tuple(DURATIONS)
 _DIRS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 
