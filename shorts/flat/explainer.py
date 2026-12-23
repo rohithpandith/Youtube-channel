@@ -443,7 +443,7 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
     voice, rate, pitch = spec.get("voice", "en-US-GuyNeural"), spec.get("rate", "+10%"), spec.get("pitch", "+0Hz")
     gap = spec.get("gap", 0.15)
     caption = {**style.CAPTION, **spec.get("caption", {})}
-    views, phrases, hidden, clips, sounds, t = [], [], [], [], [], 0.0
+    views, phrases, hidden, clips, sounds, swells, t = [], [], [], [], [], [], 0.0
     for n, scene in enumerate(spec["scenes"]):
         speech = tts(plain_text(scene["text"]), voice, rate, pitch)
         duration = speech.duration + gap + scene.get("hold", 0.0)
@@ -460,6 +460,8 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
             end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
             resolved = _resolve(shot, speech.words, start, root)
             sounds += [(t + start + at, *rest) for at, *rest in resolved["_sfx"] if at < end - start]
+            if isinstance(shot.get("transition"), dict) and shot["transition"].get("swell"):
+                swells.append(t + start)
             views.append(FlatShotView(resolved, end - start))
         t += duration
     timeline = ExplainerTimeline(views, phrases, hidden, caption)
@@ -469,7 +471,7 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
     for start, samples in clips:
         i = int(start * RATE)
         voice_track[i:i + len(samples)] += samples[: total - i]
-    pad = ambient_pad(total / RATE, timeline.transition_times())[:total] if music and spec.get("music", True) else None
+    pad = ambient_pad(total / RATE, swells)[:total] if music and spec.get("music", True) else None
     effects = sfx.track(sounds, total) if sounds else None
     timeline.sounds = sorted(sounds)
     return timeline, mix.normalize(mix.mix(voice_track, pad, spec.get("music_under_db", mix.MUSIC_UNDER_VOICE_DB),
