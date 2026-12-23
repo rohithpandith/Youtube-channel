@@ -113,18 +113,17 @@ class FlatShotView(View):
 
     def draw(self, canvas, t):
         shapes.background(canvas, WIDTH, HEIGHT, self.top, self.bottom)
-        canvas.save()
-        self.camera.apply(canvas, t, WIDTH, HEIGHT)
         if self.shot.get("stars"):
+            canvas.save()
+            self.camera.apply(canvas, t, WIDTH, HEIGHT)
             shapes.stars(canvas, WIDTH, HEIGHT, t)
-        elements = self.shot.get("elements", [])
-        for e in elements:
+            canvas.restore()
+        for e in self.shot.get("elements", []):
+            canvas.save()
             if not fixed(e):
-                draw_element(canvas, e, t)
-        canvas.restore()
-        for e in elements:
-            if fixed(e):
-                draw_element(canvas, e, t)
+                self.camera.apply(canvas, t, WIDTH, HEIGHT)
+            draw_element(canvas, e, t)
+            canvas.restore()
 
 
 class ExplainerTimeline(Timeline):
