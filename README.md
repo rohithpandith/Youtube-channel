@@ -136,7 +136,10 @@ that circle (the content of a `magnifier`).
 | `cells` | dim field of drifting cells filling a square of width `size`; `count`, `color` |
 | `focus` | darkens everything outside a soft circle of diameter `size` on its cue word (pull the eye to one subject; use `fixed: true`); `fade`, `color` |
 | `glow` | soft payoff light to bloom behind the hero on its key word; `size`, `color`, `strength`, `spread` |
-| `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color` |
+| `moss` / `drop` / `snowflake` / `satellite` / `lander` / `ruler` | `size`, `color`; `ruler` also `label` (e.g. `"1 cm"`) |
+| `jellyfish` | `size` (bell width), `color`, `core` (glowing stomach), `mood`, `pulse` (beats/s), `rim`, `curl` (`[from, to]`, 1 = shrunk into a cyst), `curl_at`, `curl_duration` |
+| `polyp` | colony of `count` stalks standing on `pos`; `buds` (`[from, to]`, grows baby jellyfish), `buds_at`, `buds_duration`, `bud_color` |
+| `fish` | `size` (length), `color`, `mood`, `rim`, `mouth` (0-1 open jaw); swims right, use `to` to cross the frame |
 
 Shots hard-cut by default. A shot may set `transition` (a name, or an object with `type` and options) to blend in
 from the previous shot over its first `duration` seconds; all of these were catalogued from the long-form films:
@@ -177,6 +180,9 @@ use them where a line needs it, and leave calm lines calm.
   beat or a transition, or list them on the shot: `"sfx": [{"at": word, "sound": "tick", "delay": 0.2,
   "gain": -4, "pan": 0.3}]`. Element sounds pan with their position. The effects sit `sfx_under_db` (spec,
   default 6) under the voice.
+- Transitions are silent unless they ask: `"transition": {"type": "whip", "sfx": "whoosh"}` for a fast physical move,
+  `"swell": true` (music lift) for a chapter or time jump. Measured on 251 long-form scene changes, 43% have no
+  distinct sound and quick cuts almost never do, so give most cuts none.
 - Moods for faces: `happy`, `surprised`, `worried`, `sad`, `angry`, `sleep`, `dead`.
 
 ## Space Shorts (code-drawn)
