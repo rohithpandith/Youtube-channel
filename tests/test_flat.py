@@ -1,0 +1,103 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import skia
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from shorts.audio import RATE  # noqa: E402
+from shorts.flat import explainer, motion, script, style, ui  # noqa: E402
+from shorts.narration import Speech  # noqa: E402
+from shorts.render import render  # noqa: E402
+
+
+def fake_tts(text, voice, rate, pitch):
+    words = [[0.3 * i, 0.3 * i + 0.25, w] for i, w in enumerate(text.split())]
+    t = np.arange(int(0.3 * len(words) * RATE) + RATE // 2) / RATE
+    tone = 0.3 * np.sin(2 * np.pi * 220 * t)
+    return Speech(np.stack([tone, tone], 1), words)
+
+
+SPEC = {"scenes": [
+    {"text": "Could we live on the Moon?", "captions": False, "shots": [
+        {"background": "violet", "stars": True, "camera": "push", "elements": [
+            {"type": "title", "lines": ["COULD WE LIVE", "ON THE MOON?"], "pos": [0.5, 0.16]},
+            {"type": "ball", "pos": [0.5, 0.5], "size": 0.5, "color": "#c9c3e6", "glow": 0.4, "face": "happy"},
+            {"type": "character", "pos": [0.5, 0.86], "size": 0.3, "color": "yellow", "at": "Moon?"}]}]},
+    {"text": "Gravity there is one sixth of Earth's, so every step turns into a giant bounce.", "shots": [
+        {"background": "night", "elements": [
+            {"type": "pill", "text": "Gravity", "pos": [0.5, 0.2], "sub": "1/6 of Earth"},
+            {"type": "tag", "text": "Moon", "pos": [0.7, 0.5], "at": "sixth"},
+            {"type": "counter", "value": 384400, "pos": [0.5, 0.35]},
+            {"type": "bar", "pos": [0.5, 0.42], "size": 0.6, "value": 0.5, "color": "teal"}]},
+        {"at": "every", "background": "sky", "camera": "pan", "elements": [
+            {"type": "character", "pos": [0.3, 0.8], "to": [0.7, 0.55], "move_at": "giant", "mood": "surprised"},
+            {"type": "blob", "pos": [0.5, 0.3], "size": 0.2, "face": "worried", "until": "bounce."},
+            {"type": "box", "pos": [0.5, 0.95], "size": 1.4, "height": 0.2, "color": "green"},
+            {"type": "arrow", "pos": [0.25, 0.6], "to": [0.6, 0.4], "at": "bounce."}]}]},
+]}
+
+
+def test_explainer_builds_and_renders(tmp_path):
+    timeline, samples = explainer.build(SPEC, tmp_path, tts=fake_tts)
+    assert len(timeline.views) == 3 and all(v.hard_cut for v in timeline.views)
+    assert samples.shape[1] == 2 and len(samples) >= timeline.duration * RATE
+    assert timeline.hidden and timeline.hidden[0][0] == 0.0
+    for t in (0.2, 3.0, timeline.duration - 1.0):
+        out = render(timeline, str(tmp_path / f"f{t}.png"), scale=0.25, still=t)
+        assert out.stat().st_size > 5_000
+
+
+def test_cue_words_resolve_to_shot_local_time(tmp_path):
+    timeline, _ = explainer.build(SPEC, tmp_path, tts=fake_tts)
+    pan = timeline.views[2].shot["elements"]
+    assert pan[0]["_move_start"] == pytest.approx(0.3 * 5)  # "giant" is 5 words after "every"
+    with pytest.raises(ValueError, match="nowhere"):
+        bad = {"scenes": [{"text": "Hello there.", "elements": [{"type": "ball", "at": "nowhere"}]}]}
+        explainer.build(bad, tmp_path, tts=fake_tts)
+
+
+def test_unknown_element_and_background(tmp_path):
+    with pytest.raises(ValueError, match="element type"):
+        explainer.build({"scenes": [{"text": "Hi.", "elements": [{"type": "laser"}]}]}, tmp_path, tts=fake_tts)
+    with pytest.raises(ValueError, match="background"):
+        explainer.build({"scenes": [{"text": "Hi.", "background": "plaid"}]}, tmp_path, tts=fake_tts)
+
+
+def test_phrases_split_on_punctuation_pauses_and_length():
+    words = [[0.0, 0.2, "Your"], [0.2, 0.4, "bones"], [0.4, 0.6, "produce"], [0.6, 0.8, "electricity."],
+             [0.8, 1.0, "Really"], [2.0, 2.2, "now"]]
+    assert [p[2] for p in ui.phrases(words)] == ["Your bones produce", "electricity.", "Really", "now"]
+
+
+def test_motion_curves():
+    assert motion.in_out(0) == 0 and motion.in_out(1) == 1 and motion.in_out(0.5) == pytest.approx(0.5)
+    assert max(motion.out_back(x / 50) for x in range(51)) > 1.0  # overshoots, then settles
+    assert motion.pop(0.0, 1.0) == 0 and motion.pop(5.0, 1.0) == pytest.approx(1.0)
+    zoom, _, _ = motion.Camera2D("push", 4.0).transform(4.0, 1080, 1920)
+    assert zoom == pytest.approx(1.24)
+    with pytest.raises(ValueError):
+        motion.Camera2D("spin")
+
+
+def test_script_check_flags_long_hook_and_slow_pace():
+    assert script.check(["Your bones make electricity.", "Every step you take squeezes the crystals in them "
+                         "and makes a tiny voltage that tells cells where to build."], 8.5) == []
+    warnings = script.check(["This is a very long opening sentence that rambles on and on without a clear hook at all."], 60)
+    assert any("First sentence" in w for w in warnings) and any("pace" in w for w in warnings)
+
+
+def test_style_lookups():
+    assert style.color("cyan") == style.ACCENTS["cyan"] and style.color("#123456") == "#123456"
+    assert style.background(["#000000", "#111111"]) == ("#000000", "#111111")
+    assert style.reference("shorts")["videos"] >= 8
+
+
+def test_make_explainer_help():
+    out = subprocess.run([sys.executable, str(ROOT / "make_explainer.py"), "--help"], capture_output=True, text=True)
+    assert out.returncode == 0 and "--spec" in out.stdout

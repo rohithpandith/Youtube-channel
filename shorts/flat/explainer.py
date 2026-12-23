@@ -1,0 +1,199 @@
+"""JSON-driven flat explainer Shorts: code-drawn shots that hard-cut on narration words, with phrase captions.
+
+Coordinates are fractions of the frame (x of the width, y of the height); sizes are fractions of the width."""
+
+from pathlib import Path
+
+import numpy as np
+import skia
+
+from ..audio import RATE, ambient_pad
+from ..draw import HEIGHT, WIDTH
+from ..narration import speak
+from ..render import Timeline, View
+from ..story import _norm, plain_text, shot_starts
+from . import mix, motion, shapes, style, ui
+
+FADE_OUT = 0.6
+
+
+def cue_time(words, word: str, after: float = 0.0) -> float:
+    """Start time of the first spoken `word` at or after `after` (scene-local seconds)."""
+    target = _norm(word)
+    for s, _, w in words:
+        if s >= after - 1e-6 and _norm(w) == target:
+            return s
+    raise ValueError(f"Cue word {word!r} is not spoken in this scene after {after:.2f}s")
+
+
+def _xy(e, key="pos", default=(0.5, 0.5)):
+    x, y = e.get(key, default)
+    return x * WIDTH, y * HEIGHT
+
+
+def draw_element(canvas, e: dict, t: float):
+    """Draw one element at shot-local time t (its timing fields are already resolved to shot-local seconds)."""
+    start, end = e.get("_start", 0.0), e.get("_end")
+    if t < start or (end is not None and t > end):
+        return
+    x, y = _xy(e)
+    if "_move_start" in e:
+        tx, ty = _xy(e, "to")
+        p = motion.in_out((t - e["_move_start"]) / e.get("move_duration", 1.0))
+        x, y = x + (tx - x) * p, y + (ty - y) * p
+    y += motion.bob(t, e.get("bob", 0.0), e.get("bob_period", 2.4), e.get("seed", 0) * 0.37)
+    size = e.get("size", 0.2) * WIDTH
+    color = style.color(e.get("color"), style.ACCENTS["yellow"])
+    kind = e["type"]
+    popped = kind in ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", True)
+    s = motion.pop(t, start) if popped else 1.0
+    if s <= 0:
+        return
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.scale(s, s)
+    canvas.rotate(e.get("spin", 0.0) * t)
+    if kind == "character":
+        shapes.character(canvas, 0, 0, size, color, e.get("mood", "happy"), t, e.get("seed", 0), e.get("wave", False),
+                         tuple(e.get("look", (0, 0))))
+    elif kind == "ball":
+        shapes.ball(canvas, 0, 0, size / 2, color, glow=e.get("glow", 0.0))
+        if e.get("face"):
+            shapes.face(canvas, 0, size * 0.05, size * 0.6, e["face"], t, seed=e.get("seed", 0))
+    elif kind == "blob":
+        shapes.blob(canvas, 0, 0, size / 2, color, t, e.get("wobble", 0.06), e.get("seed", 0))
+        if e.get("face"):
+            shapes.face(canvas, 0, size * 0.05, size * 0.6, e["face"], t, seed=e.get("seed", 0))
+    elif kind == "box":
+        shapes.rounded_box(canvas, 0, 0, size, e.get("height", e.get("size", 0.2)) * WIDTH, color)
+    elif kind == "arrow":
+        tx, ty = _xy(e, "to")
+        p = motion.in_out((t - start) / e.get("draw", 0.6))
+        shapes.arrow(canvas, 0, 0, tx - x, ty - y, color, e.get("width", 14), p)
+    elif kind == "title":
+        outline = e.get("outline", style.DEFAULT_TITLE_OUTLINE)
+        ui.title_card(canvas, e["lines"], 0, 0, e.get("text_size", style.TITLE["size"]), outline=outline, t=t, start=start)
+    elif kind == "pill":
+        ui.pill(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["crimson"]), e.get("text_size", 48), t,
+                start, sub=e.get("sub"))
+    elif kind == "tag":
+        ui.tag(canvas, e["text"], 0, 0, style.color(e.get("color"), style.ACCENTS["orange"]), e.get("text_size", 34), t, start)
+    elif kind == "counter":
+        ui.counter(canvas, 0, 0, e["value"], t, start, e.get("duration", 1.2), e.get("format", "{:,.0f}"),
+                   e.get("text_size", 96), style.color(e.get("color"), "#ffffff"))
+    elif kind == "bar":
+        ui.bar(canvas, -size / 2, 0, size, e.get("thickness", 30), e["value"], color, t, start)
+    elif kind == "image":
+        img = e["_image"]
+        h = size * img.height() / img.width()
+        canvas.drawImageRect(img, skia.Rect.MakeXYWH(-size / 2, -h / 2, size, h),
+                             skia.SamplingOptions(skia.CubicResampler.Mitchell()))
+    else:
+        raise ValueError(f"Unknown element type {kind!r}")
+    canvas.restore()
+
+
+def fixed(e: dict) -> bool:
+    """Screen-fixed elements ignore the camera move (titles by default), so they never drift off-frame."""
+    return e.get("fixed", e["type"] == "title")
+
+
+ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image")
+
+
+class FlatShotView(View):
+    hard_cut = True
+
+    def __init__(self, shot: dict, duration: float):
+        self.shot, self.duration = shot, duration
+        self.top, self.bottom = style.background(shot.get("background", "night"))
+        self.camera = motion.Camera2D(shot.get("camera", "static"), duration, shot.get("zoom_rate", 0.06),
+                                      shot.get("pan_rate", 0.05), tuple(shot.get("direction", (1, 0))),
+                                      tuple(shot.get("focus", (0.5, 0.5))))
+
+    def draw(self, canvas, t):
+        shapes.background(canvas, WIDTH, HEIGHT, self.top, self.bottom)
+        canvas.save()
+        self.camera.apply(canvas, t, WIDTH, HEIGHT)
+        if self.shot.get("stars"):
+            shapes.stars(canvas, WIDTH, HEIGHT, t)
+        elements = self.shot.get("elements", [])
+        for e in elements:
+            if not fixed(e):
+                draw_element(canvas, e, t)
+        canvas.restore()
+        for e in elements:
+            if fixed(e):
+                draw_element(canvas, e, t)
+
+
+class ExplainerTimeline(Timeline):
+    """Hard cuts, no fade-in (the reference Shorts open on the first frame), and short phrase captions."""
+
+    def __init__(self, views, phrases, hidden: list[tuple[float, float]], caption: dict):
+        super().__init__(views, transition=0.0)
+        self.phrases, self.hidden, self.caption = phrases, hidden, caption
+        self.phrase_starts = [p[0] for p in phrases]
+
+    def draw(self, canvas, t):
+        i = int(np.searchsorted(self.starts, t, side="right") - 1)
+        self.views[i].draw(canvas, t - self.starts[i])
+        k = int(np.searchsorted(self.phrase_starts, t, side="right")) - 1
+        if k >= 0 and not any(a <= t < b for a, b in self.hidden):
+            start, end, text = self.phrases[k]
+            nxt = self.phrases[k + 1][0] if k + 1 < len(self.phrases) else end + 0.5
+            if t < min(nxt, end + 0.5):
+                c = self.caption
+                ui.caption(canvas, text, WIDTH / 2, HEIGHT * c["y"], c["size"], c["color"], c["outline"])
+        fade = (self.duration - t) / FADE_OUT
+        if fade < 1:
+            canvas.drawRect(skia.Rect.MakeWH(WIDTH, HEIGHT), skia.Paint(Color=skia.Color4f(0, 0, 0, 1 - max(fade, 0)).toColor()))
+
+
+def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
+    """Copy a shot with element cue words turned into shot-local seconds."""
+    shot = {**shot, "elements": [dict(e) for e in shot.get("elements", [])]}
+    for e in shot["elements"]:
+        if e.get("type") not in ELEMENT_TYPES:
+            raise ValueError(f"Unknown element type {e.get('type')!r}; choose one of: {', '.join(ELEMENT_TYPES)}")
+        local = lambda w: cue_time(words, w, shot_start) - shot_start
+        e["_start"] = local(e["at"]) if e.get("at") else e.get("delay", 0.0)
+        if e.get("until"):
+            e["_end"] = local(e["until"])
+        if e.get("to") and e["type"] != "arrow":
+            e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
+        if e["type"] == "image":
+            e["_image"] = skia.Image.open(str(root / e["path"]))
+    return shot
+
+
+def build(spec: dict, root: Path, tts=speak, music: bool = True):
+    """Return (timeline, stereo samples) for an explainer spec. `root` resolves image paths."""
+    voice, rate, pitch = spec.get("voice", "en-US-GuyNeural"), spec.get("rate", "+10%"), spec.get("pitch", "+0Hz")
+    gap = spec.get("gap", 0.15)
+    views, words, hidden, clips, t = [], [], [], [], 0.0
+    for n, scene in enumerate(spec["scenes"]):
+        speech = tts(plain_text(scene["text"]), voice, rate, pitch)
+        duration = speech.duration + gap + scene.get("hold", 0.0)
+        if n == len(spec["scenes"]) - 1:
+            duration += spec.get("tail", 1.0)
+        words += [[t + s, t + e, w] for s, e, w in speech.words]
+        if scene.get("captions", True) is False:
+            hidden.append((t, t + duration))
+        clips.append((t, speech.samples))
+        shots = scene.get("shots") or [scene]
+        cuts = shot_starts(shots, speech.words, 0.0)
+        for k, (shot, start) in enumerate(cuts):
+            end = cuts[k + 1][1] if k + 1 < len(cuts) else duration
+            views.append(FlatShotView(_resolve(shot, speech.words, start, root), end - start))
+        t += duration
+    caption = {**style.CAPTION, **spec.get("caption", {})}
+    timeline = ExplainerTimeline(views, ui.phrases(words, caption["max_words"]), hidden, caption)
+
+    total = int((timeline.duration + 0.5) * RATE)
+    voice_track = np.zeros((total, 2))
+    for start, samples in clips:
+        i = int(start * RATE)
+        voice_track[i:i + len(samples)] += samples[: total - i]
+    pad = ambient_pad(total / RATE, timeline.transition_times())[:total] if music and spec.get("music", True) else None
+    return timeline, mix.normalize(mix.mix(voice_track, pad, spec.get("music_under_db", mix.MUSIC_UNDER_VOICE_DB)))

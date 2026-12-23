@@ -1,0 +1,386 @@
+{
+ "source": "Measured with tools/visual_metrics.py on 4 long-form (16:9) films by github.com/LeftSoft/claude-kurzgesagt-style (MIT); loudness from the same project and re-checked on 2 films here.",
+ "videos": 4,
+ "metrics": {
+  "cuts_per_min": {
+   "median": 5.75,
+   "min": 1.0,
+   "max": 6.5
+  },
+  "avg_shot_len_s": {
+   "median": 9.1607,
+   "min": 8.3333,
+   "max": 30.0
+  },
+  "median_shot_len_s": {
+   "median": 7.3354,
+   "min": 6.4,
+   "max": 30.0
+  },
+  "hold_frame_share": {
+   "median": 0.3417,
+   "min": 0.2027,
+   "max": 0.4763
+  },
+  "still_share_0p25s": {
+   "median": 0.2832,
+   "min": 0.1005,
+   "max": 0.437
+  },
+  "mean_frame_diff": {
+   "median": 1.1604,
+   "min": 0.8299,
+   "max": 1.5143
+  },
+  "camera_static_share": {
+   "median": 0.4096,
+   "min": 0.262,
+   "max": 0.5649
+  },
+  "camera_pan_share": {
+   "median": 0.1403,
+   "min": 0.1011,
+   "max": 0.3383
+  },
+  "camera_zoom_share": {
+   "median": 0.361,
+   "min": 0.2749,
+   "max": 0.6369
+  },
+  "zoom_in_share_of_zoom": {
+   "median": 0.5561,
+   "min": 0.4439,
+   "max": 0.6654
+  },
+  "zoom_speed_median_pct_s": {
+   "median": 5.9666,
+   "min": 5.4147,
+   "max": 8.9401
+  },
+  "zoom_speed_p90_pct_s": {
+   "median": 36.9712,
+   "min": 12.6463,
+   "max": 56.1635
+  },
+  "pan_speed_median_w_s": {
+   "median": 0.0609,
+   "min": 0.0438,
+   "max": 0.1857
+  },
+  "zoom_ease_peak_over_mean": {
+   "median": 2.012,
+   "min": 1.369,
+   "max": 2.3904
+  },
+  "trans_continuous_move_share": {
+   "median": 0.3304,
+   "min": 0.0,
+   "max": 0.45
+  },
+  "trans_colour_match_share": {
+   "median": 0.0,
+   "min": 0.0,
+   "max": 0.1
+  },
+  "trans_hard_share": {
+   "median": 0.6697,
+   "min": 0.45,
+   "max": 1.0
+  },
+  "soft_scene_changes_per_min": {
+   "median": 6.0,
+   "min": 4.5,
+   "max": 14.0
+  },
+  "tracking_valid_share": {
+   "median": 0.9315,
+   "min": 0.8358,
+   "max": 0.9395
+  },
+  "dips_to_black_per_min": {
+   "median": 0.25,
+   "min": 0.0,
+   "max": 3.5
+  },
+  "hue_red_share": {
+   "median": 0.0611,
+   "min": 0.0137,
+   "max": 0.1094
+  },
+  "hue_orange_share": {
+   "median": 0.043,
+   "min": 0.0098,
+   "max": 0.203
+  },
+  "hue_yellow_share": {
+   "median": 0.011,
+   "min": 0.0063,
+   "max": 0.028
+  },
+  "hue_green_share": {
+   "median": 0.0144,
+   "min": 0.0001,
+   "max": 0.0554
+  },
+  "hue_teal_share": {
+   "median": 0.1573,
+   "min": 0.0689,
+   "max": 0.7733
+  },
+  "hue_blue_share": {
+   "median": 0.2661,
+   "min": 0.0857,
+   "max": 0.5814
+  },
+  "hue_purple_share": {
+   "median": 0.1615,
+   "min": 0.0273,
+   "max": 0.2528
+  },
+  "hue_magenta_share": {
+   "median": 0.0947,
+   "min": 0.0292,
+   "max": 0.1379
+  },
+  "chromatic_pixel_share": {
+   "median": 0.506,
+   "min": 0.0337,
+   "max": 0.7953
+  },
+  "saturation_mean": {
+   "median": 0.7344,
+   "min": 0.3052,
+   "max": 0.8191
+  },
+  "saturation_frame_p10": {
+   "median": 0.5079,
+   "min": 0.1,
+   "max": 0.6175
+  },
+  "saturation_frame_p90": {
+   "median": 0.8712,
+   "min": 0.5151,
+   "max": 0.9355
+  },
+  "value_mean": {
+   "median": 0.3326,
+   "min": 0.1103,
+   "max": 0.6316
+  },
+  "lightness_mean_L": {
+   "median": 19.079,
+   "min": 9.7926,
+   "max": 42.9584
+  },
+  "dark_pixel_share": {
+   "median": 0.748,
+   "min": 0.3049,
+   "max": 0.8803
+  },
+  "dark_background_frame_share": {
+   "median": 0.8597,
+   "min": 0.4062,
+   "max": 0.9986
+  },
+  "contrast_L_std": {
+   "median": 18.2026,
+   "min": 11.9474,
+   "max": 21.2444
+  },
+  "contrast_L_p95_p5": {
+   "median": 53.9423,
+   "min": 29.4311,
+   "max": 63.9939
+  },
+  "distinct_hues_per_frame": {
+   "median": 3.25,
+   "min": 0.5,
+   "max": 5.0
+  },
+  "colorfulness": {
+   "median": 66.065,
+   "min": 8.2677,
+   "max": 110.6546
+  },
+  "colors_for_90pct_pixels": {
+   "median": 33.0,
+   "min": 5.5,
+   "max": 62.0
+  },
+  "edge_density": {
+   "median": 0.0379,
+   "min": 0.02,
+   "max": 0.0454
+  },
+  "outline_dark_share_of_edges": {
+   "median": 0.0328,
+   "min": 0.0201,
+   "max": 0.0401
+  },
+  "outline_light_share_of_edges": {
+   "median": 0.0781,
+   "min": 0.0641,
+   "max": 0.1376
+  },
+  "soft_ramp_pixel_share": {
+   "median": 0.1693,
+   "min": 0.1107,
+   "max": 0.211
+  },
+  "sharp_edge_pixel_share": {
+   "median": 0.0278,
+   "min": 0.0213,
+   "max": 0.0379
+  },
+  "region_flat_share": {
+   "median": 0.1729,
+   "min": 0.0823,
+   "max": 0.2549
+  },
+  "region_gradient_share": {
+   "median": 0.8242,
+   "min": 0.7448,
+   "max": 0.9153
+  },
+  "region_textured_share": {
+   "median": 0.0019,
+   "min": 0.0003,
+   "max": 0.0046
+  },
+  "flat_looking_regions_that_are_gradients": {
+   "median": 0.8268,
+   "min": 0.7451,
+   "max": 0.9174
+  },
+  "gradient_share_of_untextured_shapes_by_count": {
+   "median": 0.6761,
+   "min": 0.4627,
+   "max": 0.7131
+  },
+  "gradient_amplitude_deltaE_median": {
+   "median": 14.6761,
+   "min": 10.936,
+   "max": 22.2925
+  },
+  "gradient_linear_share": {
+   "median": 0.3394,
+   "min": 0.2282,
+   "max": 0.4081
+  },
+  "noise_sigma_L": {
+   "median": 0.039,
+   "min": 0.0245,
+   "max": 0.0718
+  },
+  "glow_frame_share": {
+   "median": 0.5379,
+   "min": 0.4909,
+   "max": 0.7076
+  },
+  "glow_objects_per_frame": {
+   "median": 1.5896,
+   "min": 1.0798,
+   "max": 4.8895
+  },
+  "glow_share_of_bright_objects": {
+   "median": 0.168,
+   "min": 0.0876,
+   "max": 0.4614
+  },
+  "glow_halfradius_w": {
+   "median": 0.0174,
+   "min": 0.013,
+   "max": 0.0192
+  },
+  "shape_count_per_frame": {
+   "median": 34.625,
+   "min": 2.5,
+   "max": 38.0
+  },
+  "object_count_per_frame": {
+   "median": 6.5,
+   "min": 4.5,
+   "max": 8.5
+  },
+  "negative_space_share": {
+   "median": 0.577,
+   "min": 0.4844,
+   "max": 0.6488
+  },
+  "background_region_share": {
+   "median": 0.6304,
+   "min": 0.5664,
+   "max": 0.9167
+  },
+  "subject_x_median": {
+   "median": 0.5033,
+   "min": 0.4964,
+   "max": 0.5257
+  },
+  "subject_y_median": {
+   "median": 0.5076,
+   "min": 0.5,
+   "max": 0.5256
+  },
+  "subject_center_third_share": {
+   "median": 0.9396,
+   "min": 0.8097,
+   "max": 0.9986
+  },
+  "detail_top20_block_share": {
+   "median": 0.7432,
+   "min": 0.7023,
+   "max": 0.7722
+  },
+  "text_frame_share": {
+   "median": 0.2917,
+   "min": 0.0889,
+   "max": 0.325
+  },
+  "palette_colors_ge5pct": {
+   "median": 5.25,
+   "min": 4.0,
+   "max": 6.5
+  }
+ },
+ "audio": {
+  "or7HNFrK3Lg": {
+   "I_LUFS": -16.1,
+   "true_peak_dBFS": -2.6,
+   "speech_minus_music_dB": 6.0
+  },
+  "ujkD4SxPKOI": {
+   "I_LUFS": -16.4,
+   "true_peak_dBFS": -3.0,
+   "speech_minus_music_dB": 7.6
+  },
+  "Cyl3X88KEgg": {
+   "I_LUFS": -16.1,
+   "true_peak_dBFS": -3.0,
+   "speech_minus_music_dB": 9.1
+  },
+  "yDAAlojz8NU": {
+   "I_LUFS": -15.2,
+   "true_peak_dBFS": -2.9,
+   "speech_minus_music_dB": 8.8
+  }
+ },
+ "script": {
+  "words_per_min": [
+   147,
+   177
+  ],
+  "first_sentence_words": [
+   2,
+   8
+  ],
+  "sentence_words_median": [
+   11,
+   16
+  ],
+  "pauses_over_0.6s_per_min": [
+   2.9,
+   8
+  ]
+ }
+}

@@ -72,6 +72,51 @@ python make_story.py --story stories/my_story/story.json
 - If a `characters` reference image is set, `--generate-images` passes it to Gemini so characters look the same in every scene.
 - Check facts in the narration and list your `sources` in `story.json`.
 
+## Flat explainer Shorts (code-drawn, measured style)
+
+`make_explainer.py` draws a flat-vector science explainer entirely in code: smooth gradient backgrounds, shaded
+planets and blobs with glow, original bean-shaped mascots that blink and breathe, rounded titles, pill labels,
+counters and arrows. The Guy voice reads the script, short phrase captions follow it, and every shot hard-cuts on a
+spoken word. Free, no GPU, and nothing can morph or glitch because nothing is AI-generated.
+
+The look is tuned to numbers measured from 10 vertical and 4 long-form science-explainer films
+(`shorts/flat/reference/`): pace 177 words/min (`rate` defaults to `+10%`), 4-10 word hook, ~6 s shots,
+~6%/s push-ins with ease-in-out, dark cool gradients with warm accents, captions at 73% of the height,
+master at -14 LUFS with music ~10 dB under the voice. Use your own characters, colours and scripts.
+
+```bash
+# Check one frame, then render -> output/my_topic.mp4
+python make_explainer.py --spec explainers/my_topic.json --still 3
+python make_explainer.py --spec explainers/my_topic.json
+
+# Measure the render and compare it with the reference bands
+python tools/visual_metrics.py measure output/my_topic.mp4 --label mine --out output/my_topic_metrics.json
+python tools/visual_metrics.py compare output/my_topic_metrics.json --reference shorts/flat/reference/shorts.json
+```
+
+The spec lists scenes; each scene has narration `text` and one or more `shots` (the first starts with the scene, the
+others cut on their `at` word). A shot has a `background` (`night`, `violet`, `sunny`, `sky`, `pink`, `forest`,
+`ember`, `deep` or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`, and `elements`
+drawn in order. Positions are fractions of the frame, sizes fractions of its width; colours are hex or an accent name
+(`yellow`, `cyan`, `pink`, `crimson`, `orange`, `purple`, `green`, `teal`, `white`).
+
+| Element | Main fields |
+|---|---|
+| `title` | `lines` (big outlined title card), `outline` |
+| `character` | `size`, `color`, `mood` (`happy`, `surprised`, `worried`, `neutral`, `dead`), `wave`, `look` |
+| `ball` / `blob` | `size`, `color`, `glow`, `face` (a mood) |
+| `box` | `size`, `height`, `color` |
+| `pill` / `tag` | `text`, `color`, `sub` (pill only) |
+| `counter` | `value`, `format` (e.g. `"{:,.0f} km"`) |
+| `bar` | `size`, `value` (0-1), `color` |
+| `arrow` | `to` (end point), `color` |
+| `image` | `path` (your own PNG art, relative to the spec) |
+
+Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +
+`move_duration` (glide), `bob` (float amplitude in px), `spin` (degrees/s) and `fixed` (ignore the camera; on by default for titles). Set `"captions": false` on a scene
+whose words are already on screen (the title). After rendering, the script is checked against the measured hook
+length, sentence length and pace, and any mismatch is printed.
+
 ## Space Shorts (code-drawn)
 
 Each video is described by a JSON spec (e.g. `specs/my_video.json`) whose `template` picks the animation. Edit the text, facts and objects there; no code changes needed.
