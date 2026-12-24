@@ -1401,6 +1401,8 @@ def puff_mass(canvas, x, y, size, color="#1a0d2a", t=0.0, seed=0, shape="tower",
     [x, y] points in units of `size`. `progress` grows it from the bottom up (rising plume). `glow` lights it from
     inside (lightning in a cloud, fire in smoke) without washing out the frame around it."""
     poly = PUFF_SHAPES[shape] if isinstance(shape, str) else [tuple(p) for p in shape]
+    if sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1])) < 0:
+        poly = poly[::-1]  # same winding as the puff circles, so the union has no cancelled holes
     xs, ys = [p[0] for p in poly], [p[1] for p in poly]
     puffs, i = [], 0
     while len(puffs) < count and i < count * 40:
