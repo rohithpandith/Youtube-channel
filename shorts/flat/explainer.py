@@ -474,7 +474,8 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
             raise ValueError("A camera beat needs `zoom`, `offset` and/or `shake`")
         beats.append({**b, "_t": _cue(b, local)})
         if b.get("until"):  # a long move that lands exactly on a later word
-            beats[-1]["duration"] = max(local(b["until"]) - beats[-1]["_t"], 1e-3)
+            beats[-1]["duration"] = max(cue_time(words, b["until"], shot_start + beats[-1]["_t"] + 1e-3) - shot_start
+                                        - beats[-1]["_t"], 1e-3)
         sounds += _sounds(b.get("sfx"), beats[-1]["_t"])
     shot["_camera_beats"] = sorted(beats, key=lambda b: b["_t"])
     for e in shot["elements"]:
@@ -484,7 +485,7 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
         if e.get("until"):
             e["_end"] = cue_time(words, e["until"], shot_start + e["_start"] + 1e-3) - shot_start
         if e.get("grow_until"):  # a bolt that reaches its end exactly on a word
-            e["grow"] = max(local(e["grow_until"]) - e["_start"], 1e-3)
+            e["grow"] = max(cue_time(words, e["grow_until"], shot_start + e["_start"] + 1e-3) - shot_start - e["_start"], 1e-3)
         if e.get("lit"):
             e["lit"] = [{**h, "_t": _cue(h, local, e["_start"])} for h in e["lit"]]
             for h in e["lit"]:
