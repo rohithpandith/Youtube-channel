@@ -522,7 +522,7 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
             e["lit"] = [{**h, "_t": _cue(h, local, e["_start"])} for h in e["lit"]]
             for h in e["lit"]:
                 sounds += _sounds(h.get("sfx"), h["_t"])
-        if e.get("to") and e["type"] not in ("arrow", "zap", "bolt"):
+        if e.get("to") and e["type"] not in ("arrow", "zap", "bolt", "puff_band"):
             e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
         if e.get("curl_at"):
             e["_curl_start"] = local(e["curl_at"])
