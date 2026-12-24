@@ -1223,9 +1223,8 @@ def light_shafts(canvas, width, height, t=0.0, color="#7d5cff", count: int = 5, 
         w = width * (0.03 + 0.05 * r)
         a = strength * (0.6 + 0.4 * math.sin(t * (0.4 + r * 0.5) + i * 2))
         sh = skia.Paint(AntiAlias=True)
-        rgb = tuple(int(color[k:k + 2], 16) for k in (1, 3, 5))
         sh.setShader(skia.GradientShader.MakeLinear([skia.Point(x, 0), skia.Point(x, height * 0.8)],
-                                                    [skia.ColorSetARGB(int(255 * a), *rgb), skia.ColorSetARGB(0, *rgb)]))
+                                                    [argb(color, a), argb(color, 0.0)]))
         sh.setImageFilter(skia.ImageFilters.Blur(w * 0.4, 0))
         canvas.drawRect(skia.Rect.MakeXYWH(x - w / 2, 0, w, height * 0.8), sh)
 
