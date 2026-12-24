@@ -169,7 +169,7 @@ def shot_starts(shots: list[dict], words, offset: float) -> list[tuple[dict, flo
     starts, i = [(shots[0], 0.0)], 0
     for shot in shots[1:]:
         target = _norm(shot["at"])
-        while i < len(words) and _norm(words[i][2]) != target:
+        while i < len(words) and _norm(words[i][2]) != target and target not in (_norm(p) for p in words[i][2].split()):
             i += 1
         if i == len(words):
             raise ValueError(f"Shot word {shot['at']!r} is not in the narration (or is out of order)")

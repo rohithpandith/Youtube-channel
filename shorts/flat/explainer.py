@@ -25,7 +25,7 @@ def cue_time(words, word: str, after: float = 0.0) -> float:
     """Start time of the first spoken `word` at or after `after` (scene-local seconds)."""
     target = _norm(word)
     for s, _, w in words:
-        if s >= after - 1e-6 and _norm(w) == target:
+        if s >= after - 1e-6 and (_norm(w) == target or target in (_norm(p) for p in w.split())):
             return s
     raise ValueError(f"Cue word {word!r} is not spoken in this scene after {after:.2f}s")
 
@@ -185,7 +185,7 @@ def draw_element(canvas, e: dict, t: float):
     tint = lambda default: style.color(e.get("color"), default)
     if kind == "character":
         shapes.character(canvas, 0, 0, size, color, e.get("mood", "happy"), t, e.get("seed", 0), e.get("wave", False),
-                         tuple(e.get("look", (0, 0))))
+                         tuple(e.get("look", (0, 0))), style.color(e["hat"]) if e.get("hat") else None)
     elif kind == "ball":
         shapes.ball(canvas, 0, 0, size / 2, color, glow=e.get("glow", 0.0))
         if e.get("face"):
@@ -342,6 +342,19 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "vortex":
         shapes.vortex(canvas, 0, 0, size, tint("#7e4cf0"), t, style.color(e.get("core"), "#ffffff"),
                       style.color(e.get("rim"), "#14003b"), e.get("spin", 0.35), e.get("tilt", 0.72), e.get("rings", 7))
+    elif kind == "dog":
+        shapes.dog(canvas, 0, 0, size, tint("#e3a25a"), t, e.get("mood", "happy"), e.get("seed", 0), e.get("pose", "sit"),
+                   e.get("wag", 1.0), tuple(e.get("look", (0.4, 0))), style.color(e.get("coat"), "#fff4e2"),
+                   style.color(e.get("rim")) if e.get("rim") else None, e.get("stride", 1.4))
+    elif kind == "train":
+        shapes.train(canvas, 0, 0, size, tint("#7a2f2a"), t, e.get("seed", 0), e.get("cars", 2),
+                     style.color(e.get("lights"), "#ffe7a3"), style.color(e.get("band"), "#f1dcb0"), e.get("light", 1.0))
+    elif kind == "skyline":
+        shapes.skyline(canvas, 0, 0, size, tint("#24183f"), t, e.get("seed", 0), e.get("count", 12),
+                       style.color(e.get("windows"), "#ffd27a"), e.get("light", 0.6), e.get("height", 0.35))
+    elif kind == "lamp":
+        shapes.lamp(canvas, 0, 0, size, tint("#ffd27a"), t, style.color(e.get("post"), "#1d1433"),
+                    min(1.0, e.get("strength", 1.0) + (light_level(e, t) if e.get("lit") else 0.0)))
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
@@ -358,7 +371,7 @@ def draw_element(canvas, e: dict, t: float):
 
 
 PROPS = ("astronaut", "bolt", "storm_clouds", "glow_pool", "puff_mass", "puff_band", "vortex", "burst", "glider", "shafts", "flash", "readout", "glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
-         "leaf", "cracked_ground", "jellyfish", "polyp", "fish")
+         "leaf", "cracked_ground", "jellyfish", "polyp", "fish", "dog", "train", "skyline", "lamp")
 
 
 def fixed(e: dict) -> bool:
@@ -430,6 +443,10 @@ class FlatShotView(View):
                 self.beats.apply(canvas, t, WIDTH, HEIGHT, depth)
             draw_element(canvas, e, t)
             canvas.restore()
+        if shot.get("weather"):
+            w = shot["weather"] if isinstance(shot["weather"], dict) else {"type": shot["weather"]}
+            shapes.weather(canvas, WIDTH, HEIGHT, t, w.get("type", "rain"), w.get("count", 80),
+                           style.color(w["color"]) if w.get("color") else None, w.get("seed", 0))
         if shot.get("particles"):
             shapes.particles(canvas, WIDTH, HEIGHT, t, int(shot["particles"]), style.color(shot.get("particle_color"), "#ffffff"))
         if shot.get("grain", 0):

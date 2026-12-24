@@ -104,7 +104,7 @@ others cut on their `at` word). A shot has a `background` (`night`, `violet`, `s
 `tangerine`, `space`, `lilac`, the darks sampled from the long-form films `midnight`, `indigo`, `abyss`, `ocean`, `lava`,
 or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`,
 and `elements` drawn in order. Optional lighting and depth: `spotlight` (`true` or `[x, y]`, soft glow behind the subject),
-`grain` (film-grain strength, 0.04-0.08), `rays` (sun rays from the top-left corner), `particles` (number of floating specks; `particle_color`) and `vignette`
+`grain` (film-grain strength, 0.04-0.08), `rays` (sun rays from the top-left corner), `particles` (number of floating specks; `particle_color`), `weather` (`{"type": "rain" | "snow" | "petals", "count"}`) and `vignette`
 (edge darkening, 0-1). Shading tints shadows indigo and adds a lit rim, so pick saturated base colours. Positions are fractions of the frame, sizes fractions of its width; colours are hex or an accent name
 (`yellow`, `cyan`, `pink`, `crimson`, `orange`, `purple`, `green`, `teal`, `white`, and the long-form accents `neon`,
 `rose`, `magenta`, `rust`, `gold`, `electric`, `lavender`). The long-form look is about half dark navy/indigo with
@@ -114,7 +114,7 @@ that circle (the content of a `magnifier`).
 | Element | Main fields |
 |---|---|
 | `title` | `lines` (big outlined title card), `outline` |
-| `character` | `size`, `color`, `mood` (`happy`, `surprised`, `worried`, `neutral`, `dead`), `wave`, `look` |
+| `character` | `size`, `color`, `mood` (`happy`, `surprised`, `worried`, `neutral`, `dead`), `wave`, `look`, `hat` (colour of a brimmed hat) |
 | `ball` / `blob` | `size`, `color`, `glow`, `face` (a mood) |
 | `box` | `size`, `height`, `color` |
 | `pill` / `tag` | `text`, `color`, `sub` (pill only) |
@@ -140,6 +140,10 @@ that circle (the content of a `magnifier`).
 | `jellyfish` | `size` (bell width), `color`, `core` (glowing stomach), `mood`, `pulse` (beats/s), `rim`, `curl` (`[from, to]`, 1 = shrunk into a cyst), `curl_at`, `curl_duration` |
 | `polyp` | colony of `count` stalks standing on `pos`; `buds` (`[from, to]`, grows baby jellyfish), `buds_at`, `buds_duration`, `bud_color` |
 | `fish` | `size` (length), `color`, `mood`, `rim`, `mouth` (0-1 open jaw); swims right, use `to` to cross the frame |
+| `dog` | curly-tailed dog facing right; `size` (body length), `color`, `coat` (pale muzzle/chest), `pose` (`sit`, `walk`, `jump`), `wag` (tail wags/s, 0 = still), `stride`, `mood`, `look`, `rim` |
+| `train` | side-view train, nose at `pos`, cars trailing left; `size` (one car), `cars`, `color`, `band`, `lights`, `light` (0-1 window glow); use `to` + `move_at` to pull in |
+| `skyline` | row of low buildings standing on `pos`, `size` wide; `count`, `height`, `color`, `windows`, `light` (share of lit windows); stack two with `depth` for parallax |
+| `lamp` | street lamp `size` tall; `color` (light), `post`, `strength`, `lit` hits |
 | `astronaut` | round-helmet explorer, head and shoulders; `size` (helmet width), `color` (suit), `mood`, `look`, `skin`, `visor`, `rim`, `back` (seen from behind), `lit` (light hits flood the visor and face) |
 | `bolt` | branching lightning from `pos` to `to`; grows over `grow` s (or exactly until the word `grow_until`; seconds = slow motion), `ease` (power), `grown` (share already drawn when the shot opens), `branches`, `width`, `halo` (air glow colour), `flicker`, `life` (fades this many s after landing), `seed`. `"style": "ribbon"` draws the long-form look instead: a thick flat ribbon with hard alternating kinks (`turns`, `swing`), a white core inside a cyan `edge`, crackling `sparks`; `path` (list of `[x, y]` screen points) pins every kink |
 | `glow_pool` | saturated pool of light whose edge breaks into stipple grain (magma, light behind clouds, bioluminescence); `size` (diameter), `color`, `strength`, `grain`, `lit` |

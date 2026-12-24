@@ -200,8 +200,8 @@ def face(canvas, x, y, size, mood: str = "happy", t: float = 0.0, look=(0.0, 0.0
         canvas.drawLine(mx - w * 0.6, my + w * 0.2, mx + w * 0.6, my + w * 0.2, paint("#1b1235", stroke=size * 0.045))
 
 
-def character(canvas, x, y, size, color, mood="happy", t=0.0, seed=0.0, wave: bool = False, look=(0.0, 0.0)):
-    """Original bean-shaped mascot standing on (x, y) (feet). `size` is its height."""
+def character(canvas, x, y, size, color, mood="happy", t=0.0, seed=0.0, wave: bool = False, look=(0.0, 0.0), hat=None):
+    """Original bean-shaped mascot standing on (x, y) (feet). `size` is its height; `hat` (a colour) adds a brimmed hat."""
     s = size * motion.breathe(t, 0.02, 2.6, seed)
     w, h = size * 0.62, s
     ground_shadow(canvas, x, y, w * 1.1)
@@ -219,6 +219,13 @@ def character(canvas, x, y, size, color, mood="happy", t=0.0, seed=0.0, wave: bo
     body.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x - w / 2, top, w, h), w / 2, w / 2))
     shade(canvas, body, color)
     face(canvas, x, top + h * 0.3, w * 0.9, mood, t, look, seed)
+    if hat:
+        canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x - w * 0.62, top + h * 0.02, w * 1.24, h * 0.05), h * 0.02,
+                                               h * 0.02), paint(darker(hat, 0.1)))
+        crown = skia.Path()
+        crown.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x - w * 0.36, top - h * 0.17, w * 0.72, h * 0.21), w * 0.12, w * 0.12))
+        shade(canvas, crown, hat, amount=0.2)
+        canvas.drawRect(skia.Rect.MakeXYWH(x - w * 0.36, top - h * 0.03, w * 0.72, h * 0.04), paint(lighter(hat, 0.35), 0.8))
 
 
 def stars(canvas, width, height, t=0.0, count=90, seed=3, color="#ffffff"):
@@ -1512,3 +1519,238 @@ def vortex(canvas, x, y, size, color="#7e4cf0", t=0.0, core="#ffffff", rim="#140
                                        0.6, stroke=max(2.0, size * 0.005)))
     canvas.restore()
     canvas.drawOval(bowl, paint(darker(color, 0.6), stroke=size * 0.02))
+
+
+def _oval(cx, cy, w, h, rot=0.0) -> skia.Path:
+    p = skia.Path()
+    p.addOval(skia.Rect.MakeXYWH(cx - w / 2, cy - h / 2, w, h))
+    if rot:
+        p.transform(skia.Matrix.RotateDeg(rot, skia.Point(cx, cy)))
+    return p
+
+
+def _union(*paths) -> skia.Path:
+    out = skia.Path()
+    for p in paths:
+        out = _op(out, p, skia.PathOp.kUnion_PathOp) or out
+    return out
+
+
+def dog(canvas, x, y, size, color="#e3a25a", t=0.0, mood="happy", seed=0.0, pose="sit", wag: float = 1.0,
+        look=(0.4, 0.0), coat="#fff4e2", rim=None, stride: float = 1.4):
+    """Original curly-tailed dog (Akita/Shiba look) standing on (x, y), facing right; `size` is its body length.
+    `pose`: sit, walk (legs step at `stride` per second), jump (rears up to greet). `wag` is tail wags per second
+    (0 = still). `coat` is the pale muzzle/chest/socks tone; `rim` a back-light edge."""
+    L = size
+    far = darker(color, 0.22)
+    canvas.save()
+    canvas.translate(x, y)
+    if pose == "jump":
+        canvas.rotate(-32)
+        canvas.translate(L * 0.05, 0)
+    breath = 1 + 0.015 * math.sin(t * 2.2 + seed)
+    phase = 2 * math.pi * t * stride
+    if pose == "sit":
+        body = _union(_oval(-L * 0.14, -L * 0.22, L * 0.46, L * 0.42), _oval(L * 0.02, -L * 0.42, L * 0.34, L * 0.56, -22),
+                      _oval(L * 0.13, -L * 0.64, L * 0.22, L * 0.32, 20))
+        legs = [(L * 0.12, -L * 0.4, L * 0.13, 0.0, True), (L * 0.17, -L * 0.4, L * 0.17, 0.0, False)]
+        head, tail, paws = (L * 0.2, -L * 0.8), (-L * 0.28, -L * 0.36), [(-L * 0.02, -L * 0.03)]
+    else:
+        body = _union(_oval(-L * 0.02, -L * 0.46, L * 0.74, L * 0.34 * breath), _oval(L * 0.3, -L * 0.58, L * 0.22, L * 0.3, 35))
+        legs = []
+        for i, (lx, back) in enumerate(((-L * 0.26, True), (L * 0.2, True), (-L * 0.2, False), (L * 0.26, False))):
+            swing = math.sin(phase + i * math.pi / 2 + (math.pi if back else 0)) if pose == "walk" else 0.0
+            if pose == "jump" and lx > 0:
+                swing = 1.2
+            legs.append((lx, -L * 0.42, lx + swing * L * 0.08, -L * 0.03 * max(0.0, swing), back))
+        head, tail, paws = (L * 0.42, -L * 0.74), (-L * 0.3, -L * 0.6), []
+    for lx0, ly0, lx1, ly1, back in legs:  # far legs first, a shade darker
+        if not back:
+            continue
+        canvas.drawLine(lx0, ly0, lx1, ly1 - L * 0.02, _leg(far, L))
+    wagr = 18 * math.sin(2 * math.pi * t * wag + seed) if wag else 0.0
+    canvas.save()  # curled tail over the back
+    canvas.translate(*tail)
+    canvas.rotate(wagr)
+    tp = skia.Path()
+    tp.addCircle(0, -L * 0.1, L * 0.13)
+    shade(canvas, tp, color, amount=0.25)
+    canvas.drawArc(skia.Rect.MakeXYWH(-L * 0.07, -L * 0.17, L * 0.14, L * 0.14), 150, 250, False,
+                   paint(coat, 0.9, stroke=L * 0.035))
+    canvas.restore()
+    shade(canvas, body, color, amount=0.28)
+    canvas.save()
+    canvas.clipPath(body, doAntiAlias=True)
+    if pose == "sit":
+        canvas.drawPath(_oval(L * 0.12, -L * 0.48, L * 0.14, L * 0.4, -18), paint(coat, 0.95))  # chest bib
+    else:
+        canvas.drawPath(_oval(L * 0.02, -L * 0.33, L * 0.6, L * 0.12), paint(coat, 0.85))  # pale belly
+    if rim:
+        rim_light(canvas, body, rim, L * 0.025)
+    canvas.restore()
+    for lx0, ly0, lx1, ly1, back in legs:
+        if back:
+            continue
+        canvas.drawLine(lx0, ly0, lx1, ly1 - L * 0.02, _leg(color, L))
+        canvas.drawCircle(lx1, ly1 - L * 0.03, L * 0.045, paint(coat))
+    for px, py in paws:
+        canvas.drawPath(_oval(px, py, L * 0.18, L * 0.07), paint(lighter(color, 0.05)))
+        canvas.drawPath(_oval(px + L * 0.05, py, L * 0.08, L * 0.06), paint(coat))
+    hx, hy = head
+    tilt = 4 * math.sin(t * 0.9 + seed)
+    canvas.save()
+    canvas.translate(hx, hy)
+    canvas.rotate(tilt)
+    for ex, lean in ((-L * 0.09, -14), (L * 0.05, 12)):  # pointed ears
+        ear = skia.Path()
+        ear.moveTo(ex - L * 0.06, -L * 0.08)
+        ear.lineTo(ex + lean * L * 0.002, -L * 0.25)
+        ear.lineTo(ex + L * 0.07, -L * 0.09)
+        ear.close()
+        shade(canvas, ear, color, amount=0.2)
+        inner = skia.Path()
+        inner.moveTo(ex - L * 0.025, -L * 0.1)
+        inner.lineTo(ex + lean * L * 0.0018, -L * 0.2)
+        inner.lineTo(ex + L * 0.035, -L * 0.1)
+        inner.close()
+        canvas.drawPath(inner, paint(hue_toward(coat, 350, 30, 0.25), 0.9))
+    skull = _union(_oval(0, 0, L * 0.34, L * 0.3), _oval(L * 0.15, L * 0.05, L * 0.2, L * 0.14))
+    shade(canvas, skull, color, amount=0.22)
+    canvas.save()
+    canvas.clipPath(skull, doAntiAlias=True)
+    canvas.drawPath(_oval(L * 0.13, L * 0.09, L * 0.3, L * 0.14), paint(coat))  # pale muzzle and cheeks
+    canvas.drawPath(_oval(-L * 0.08, -L * 0.08, L * 0.05, L * 0.03), paint(coat, 0.8))  # brow spot
+    if rim:
+        rim_light(canvas, skull, rim, L * 0.02)
+    canvas.restore()
+    canvas.drawPath(_oval(L * 0.245, L * 0.02, L * 0.06, L * 0.045), paint("#2a1a22"))  # nose
+    canvas.drawCircle(L * 0.235, L * 0.01, L * 0.008, paint("#ffffff", 0.7))
+    mouth = skia.Path()
+    if mood in ("happy", "surprised") and pose != "sit" or mood == "happy":
+        mouth.moveTo(L * 0.14, L * 0.1)
+        mouth.quadTo(L * 0.19, L * 0.15, L * 0.24, L * 0.08)
+        canvas.drawPath(mouth, paint("#2a1a22", stroke=L * 0.012))
+        if mood == "happy":
+            canvas.drawPath(_oval(L * 0.19, L * 0.14, L * 0.05, L * 0.06), paint("#ff7a9a"))  # tongue
+    else:
+        mouth.moveTo(L * 0.14, L * 0.11)
+        mouth.quadTo(L * 0.19, L * 0.09, L * 0.23, L * 0.1)
+        canvas.drawPath(mouth, paint("#2a1a22", stroke=L * 0.01))
+    face(canvas, L * 0.02, -L * 0.01, L * 0.26, mood, t, look, seed, mouth=False)
+    canvas.restore()
+    canvas.restore()
+
+
+def _leg(color, L) -> skia.Paint:
+    p = paint(color, stroke=L * 0.1)
+    p.setStrokeCap(skia.Paint.kRound_Cap)
+    return p
+
+
+def train(canvas, x, y, size, color="#7a2f2a", t=0.0, seed=0, cars: int = 2, lights="#ffe7a3", band="#f1dcb0",
+          lit: float = 1.0):
+    """Side-view train standing on rails at (x, y), the lead car's nose at x and the rest trailing left; `size` is one
+    car's length. Lit windows glow `lights` (scale with `lit` 0-1); a pale `band` runs along the cars."""
+    L, H = size, size * 0.3
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.drawRect(skia.Rect.MakeLTRB(-L * cars - L, -L * 0.012, L * 0.6, L * 0.012), paint("#1b1530", 0.9))  # rail
+    for c in range(cars):
+        x0 = -L * (c + 1) + L * 0.02
+        car = skia.Path()
+        car.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x0, -H - L * 0.07, L * 0.96, H), L * 0.05, L * 0.05))
+        if c == 0:
+            nose = skia.Path()
+            nose.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x0 + L * 0.6, -H - L * 0.07, L * 0.4, H), H * 0.45, H * 0.45))
+            car = _union(car, nose)
+        shade(canvas, car, color, light=(0.0, -1.0), amount=0.25)
+        canvas.save()
+        canvas.clipPath(car, doAntiAlias=True)
+        canvas.drawRect(skia.Rect.MakeXYWH(x0, -L * 0.17, L * 1.1, H * 0.12), paint(band, 0.9))
+        for w in range(6):
+            wx = x0 + L * (0.06 + w * 0.15)
+            win = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(wx, -H - L * 0.03, L * 0.1, H * 0.32), L * 0.015, L * 0.015)
+            flick = 0.85 + 0.15 * math.sin(t * 3 + w + c * 2 + seed)
+            canvas.drawRRect(win, paint(mix(darker(color, 0.5), lights, lit * flick)))
+            if lit > 0.05:
+                halo(canvas, wx + L * 0.05, -H + L * 0.02, L * 0.08, lights, 0.25 * lit, 1.6)
+        for d in (0.24, 0.66):  # doors
+            canvas.drawRect(skia.Rect.MakeXYWH(x0 + L * d, -H - L * 0.04, L * 0.008, H * 0.95), paint(darker(color, 0.35), 0.8))
+        canvas.restore()
+        canvas.drawRect(skia.Rect.MakeXYWH(x0 + L * 0.3, -H - L * 0.1, L * 0.3, L * 0.03), paint(darker(color, 0.4)))  # roof vent
+        for wx in (0.15, 0.8):  # bogies and wheels
+            canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x0 + L * (wx - 0.1), -L * 0.08, L * 0.2, L * 0.04),
+                                                   L * 0.01, L * 0.01), paint("#231a33"))
+            for k in (-0.05, 0.05):
+                canvas.drawCircle(x0 + L * (wx + k), -L * 0.035, L * 0.03, paint("#2e2440"))
+    canvas.restore()
+
+
+def skyline(canvas, x, y, size, color="#24183f", t=0.0, seed=0, count: int = 12, windows="#ffd27a",
+            lit: float = 0.6, height: float = 0.35):
+    """Row of low city buildings standing on (x, y), `size` wide: flat and pitched roofs, a few glowing windows that
+    flicker on and off slowly. Draw two rows (darker, smaller one behind) for depth."""
+    w = size / count
+    for i in range(count):
+        r1, r2, r3 = _rnd(i, 1, seed), _rnd(i, 2, seed), _rnd(i, 3, seed)
+        bw, bh = w * (0.8 + 0.5 * r1), size * height * (0.35 + 0.65 * r2)
+        bx = x - size / 2 + i * w + w * 0.1
+        tone = darker(color, 0.12) if i % 2 else color
+        b = skia.Path()
+        b.addRect(skia.Rect.MakeXYWH(bx, y - bh, bw, bh))
+        if r3 > 0.55:  # pitched tile roof
+            roof = skia.Path()
+            roof.moveTo(bx - bw * 0.12, y - bh)
+            roof.lineTo(bx + bw / 2, y - bh - bw * 0.3)
+            roof.lineTo(bx + bw * 1.12, y - bh)
+            roof.close()
+            canvas.drawPath(roof, paint(darker(tone, 0.2)))
+        canvas.drawPath(b, paint(tone))
+        canvas.drawRect(skia.Rect.MakeXYWH(bx, y - bh, bw * 0.12, bh), paint(lighter(tone, 0.08), 0.6))
+        cols, rows = max(1, int(bw / (w * 0.3))), max(1, int(bh / (w * 0.4)))
+        for cx in range(cols):
+            for ry in range(rows):
+                k = _rnd(i * 31 + cx * 7 + ry, 4, seed)
+                on = k < lit * (0.75 + 0.25 * math.sin(t * 0.3 + k * 40))
+                if not on:
+                    continue
+                wx, wy = bx + bw * (0.2 + 0.6 * (cx + 0.5) / cols), y - bh + bh * (0.15 + 0.7 * (ry + 0.5) / rows)
+                canvas.drawRect(skia.Rect.MakeXYWH(wx - w * 0.06, wy - w * 0.08, w * 0.12, w * 0.16), paint(windows, 0.85))
+
+
+def lamp(canvas, x, y, size, color="#ffd27a", t=0.0, post="#1d1433", lit: float = 1.0):
+    """Street lamp standing on (x, y), `size` tall, its head glowing `color` scaled by `lit`."""
+    canvas.drawRect(skia.Rect.MakeXYWH(x - size * 0.02, y - size, size * 0.04, size), paint(post))
+    canvas.drawRect(skia.Rect.MakeXYWH(x - size * 0.05, y - size * 0.04, size * 0.1, size * 0.04), paint(post))
+    head = skia.Path()
+    head.moveTo(x - size * 0.07, y - size * 0.98)
+    head.lineTo(x + size * 0.07, y - size * 0.98)
+    head.lineTo(x + size * 0.05, y - size * 1.1)
+    head.lineTo(x - size * 0.05, y - size * 1.1)
+    head.close()
+    canvas.drawPath(head, paint(mix(darker(color, 0.5), color, lit)))
+    canvas.drawRect(skia.Rect.MakeXYWH(x - size * 0.09, y - size * 1.14, size * 0.18, size * 0.04), paint(post))
+    if lit > 0.02:
+        halo(canvas, x, y - size * 1.04, size * 0.22, color, 0.45 * lit * (0.95 + 0.05 * math.sin(t * 7)), 2.4)
+
+
+def weather(canvas, width, height, t=0.0, kind="rain", count: int = 80, color=None, seed=0):
+    """Falling weather over the whole frame: rain (fast slanted streaks), snow (slow swaying flakes) or petals
+    (tumbling pink blossoms)."""
+    for i in range(count):
+        fx, fy, fz = _rnd(i, 1, seed), _rnd(i, 2, seed), _rnd(i, 3, seed)
+        near = 0.5 + fz
+        if kind == "rain":
+            py = ((fy + t * 1.6 * near) % 1.1 - 0.05) * height
+            px = (fx * 1.2 - 0.1) * width + (py / height) * width * 0.08
+            canvas.drawLine(px, py, px - width * 0.006 * near, py - height * 0.035 * near,
+                            paint(color or "#a9c8ff", 0.25 + 0.3 * fz, stroke=width * 0.0016 * near))
+        else:
+            speed = 0.06 if kind == "snow" else 0.08
+            py = ((fy + t * speed * near) % 1.1 - 0.05) * height
+            px = fx * width + math.sin(t * 0.9 + i) * width * 0.02
+            r = width * (0.003 + 0.004 * fz)
+            if kind == "snow":
+                canvas.drawCircle(px, py, r, paint(color or "#f4f7ff", 0.5 + 0.4 * fz))
+            else:
+                canvas.drawPath(_oval(px, py, r * 2.4, r * 1.4, (t * 90 + i * 40) % 360), paint(color or "#ffb3c8", 0.6 + 0.3 * fz))

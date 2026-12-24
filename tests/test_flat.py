@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from shorts.audio import RATE  # noqa: E402
-from shorts.flat import explainer, mix, motion, script, style, ui  # noqa: E402
+from shorts.flat import explainer, mix, motion, script, shapes, style, ui  # noqa: E402
 from shorts.narration import Speech  # noqa: E402
 from shorts.render import render  # noqa: E402
 
@@ -369,3 +369,26 @@ def test_landscape_format_env_switches_frame_size():
     out = subprocess.run([sys.executable, "-c", "from shorts.draw import WIDTH, HEIGHT; print(WIDTH, HEIGHT)"],
                          cwd=ROOT, env={"SHORTS_FORMAT": "landscape", "PATH": ""}, capture_output=True, text=True)
     assert out.stdout.split() == ["1920", "1080"]
+
+
+def test_dog_train_skyline_lamp_and_weather_render(tmp_path):
+    spec = {"format": "landscape", "scenes": [{"text": "The train pulled in and the dog jumped up.", "shots": [{
+        "weather": {"type": "snow", "count": 10}, "elements": [
+            {"type": "skyline", "pos": [0.5, 0.7], "size": 1.2, "light": 0.8},
+            {"type": "lamp", "pos": [0.3, 0.85], "size": 0.3, "lit": [{"at": "pulled", "strength": 0.5}]},
+            {"type": "train", "pos": [1.5, 0.85], "to": [0.9, 0.85], "move_at": "pulled", "cars": 2},
+            {"type": "dog", "pos": [0.5, 0.85], "pose": "walk", "beats": [{"at": "jumped", "mood": "happy"}]},
+            {"type": "dog", "pos": [0.6, 0.85], "pose": "jump", "wag": 0},
+            {"type": "character", "pos": [0.2, 0.85], "hat": "#2a2238"}]}]}]}
+    timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts, music=False)
+    canvas = skia.Surface(320, 180).getCanvas()
+    for t in (0.0, 0.6, 1.5):
+        timeline.views[0].draw(canvas, t)
+    for kind in ("rain", "petals"):
+        shapes.weather(canvas, 320, 180, 1.0, kind, 5)
+
+
+def test_cue_word_matches_inside_merged_tts_tokens():
+    words = [(0.0, 0.2, "But"), (0.3, 1.0, "in 1932"), (1.1, 1.4, "a")]
+    assert explainer.cue_time(words, "1932,") == 0.3
+    assert explainer.cue_time(words, "in") == 0.3
