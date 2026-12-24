@@ -295,9 +295,11 @@ def draw_element(canvas, e: dict, t: float):
                         e.get("seed", 0), e.get("branches", 4), style.color(e.get("halo"), "#2ee6c0"), e.get("flicker", 0.25))
             canvas.restore()
     elif kind == "storm_clouds":
+        k = light_level(e, t) if e.get("lit") else 0.0
+        glow = e.get("glow") or ("#e8fbff" if k > 0 else None)
         shapes.storm_clouds(canvas, 0, 0, size, tint("#340c73"), t, e.get("seed", 0), e.get("count", 14),
-                            style.color(e.get("rim"), "#5f33c4"), style.color(e.get("glow")) if e.get("glow") else None,
-                            e.get("aspect", 0.45))
+                            style.color(e.get("rim"), "#5f33c4"), style.color(glow) if glow else None,
+                            e.get("aspect", 0.45), (0.35 if e.get("glow") else 0.0) + 0.6 * k)
     elif kind == "burst":
         shapes.burst(canvas, 0, 0, size, tint("#b9a3ff"), t - start, style.color(e.get("core"), "#ffffff"),
                      e.get("rings", 3), e.get("pulse", 1.4), e.get("tilt", 0.45))

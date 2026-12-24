@@ -1162,7 +1162,7 @@ def bolt(canvas, x0, y0, x1, y1, color="#e8fbff", width=14.0, progress=1.0, t=0.
 
 
 def storm_clouds(canvas, x, y, size, color="#340c73", t=0.0, seed=0, count: int = 14, rim="#5f33c4", glow=None,
-                 aspect: float = 0.45):
+                 aspect: float = 0.45, glow_strength: float = 0.35):
     """A cumulus bank `size` wide and about `size * aspect` tall centred on (x, y): a soft rounded base topped by
     domed puffs (bigger in the middle), darker underneath, with a thin lit rim on the puff tops; puffs breathe
     slowly. `glow` lights the bank from inside (lightning in the cloud)."""
@@ -1185,8 +1185,8 @@ def storm_clouds(canvas, x, y, size, color="#340c73", t=0.0, seed=0, count: int 
     canvas.drawPath(mass, linear_paint(lighter(color, 0.1), darker(color, 0.45), top, bottom))
     canvas.save()
     canvas.clipPath(mass, doAntiAlias=True)
-    if glow:
-        halo(canvas, x, y + h * 0.05, w * 0.25, glow, 0.35, 2.0)
+    if glow and glow_strength > 0:
+        halo(canvas, x, y + h * 0.05, w * 0.25, glow, min(glow_strength, 1.0), 2.0)
     for bx, by, br in puffs:  # mid-tone light on each puff, soft shadow where it sits on the bank
         canvas.drawCircle(bx - br * 0.2, by - br * 0.25, br * 0.6, paint(lighter(color, 0.18), 0.35, blur=br * 0.3))
         canvas.drawCircle(bx + br * 0.2, by + br * 0.95, br * 0.7, paint(darker(color, 0.35), 0.35, blur=br * 0.4))
