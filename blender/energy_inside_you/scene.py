@@ -565,7 +565,7 @@ CAM = [  # (sec, camera xyz, target xyz, f-stop, interp-out)
     (6.4, (0.05, LATTICE_Y + 2.0, 1.3), (0, LATTICE_Y + 8, 1.25), 2.0, "BEZIER"),
     (7.0, (0.4, PAIR_Y - 3.6, 1.6), (0.3, PAIR_Y, 1.25), 2.8, "BEZIER"),
     (9.2, (-0.1, PAIR_Y - 2.7, 1.5), (-0.05, PAIR_Y, 1.25), 2.8, "BEZIER"),
-    (12.0, (0.35, PAIR_Y - 3.3, 1.45), (0.3, PAIR_Y, 1.25), 2.8, "BEZIER"),
+    (11.97, (0.35, PAIR_Y - 3.3, 1.45), (0.3, PAIR_Y, 1.25), 2.8, "BEZIER"),  # last frame before the 12 s cut
     (12.01, (-0.5, TEXT_Y - 4.2, 1.15), (0, TEXT_Y, 1.25), 2.0, "BEZIER"),
     (14.95, (0.0, TEXT_Y - 2.9, 1.28), (0, TEXT_Y, 1.25), 2.0, "BEZIER"),
     (15.6, (0.0, TEXT_Y - 6.5, 1.25), (0, TEXT_Y, 1.25), 5.6, "BEZIER"),
