@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from google.genai import types
 
 from generate_video import add_generation_args, generate_video, generation_kwargs, get_client
-from upload_video import add_upload_args, parse_tags, upload_video
+from upload_video import add_upload_args, get_youtube_service, parse_tags, upload_video
 
 DEFAULT_TEXT_MODEL = "gemini-2.5-flash"
 
@@ -68,6 +68,7 @@ def main() -> None:
     args = parser.parse_args()
 
     client = get_client()
+    youtube = None if args.skip_upload else get_youtube_service()
     shorts = args.aspect_ratio == "9:16"
 
     title, description, tags = args.title, args.description, parse_tags(args.tags)
@@ -93,6 +94,7 @@ def main() -> None:
         category=args.category,
         privacy=args.privacy,
         made_for_kids=args.made_for_kids,
+        youtube=youtube,
     )
 
 
