@@ -388,7 +388,11 @@ def test_dog_train_skyline_lamp_and_weather_render(tmp_path):
         shapes.weather(canvas, 320, 180, 1.0, kind, 5)
 
 
-def test_cue_word_matches_inside_merged_tts_tokens():
-    words = [(0.0, 0.2, "But"), (0.3, 1.0, "in 1932"), (1.1, 1.4, "a")]
-    assert explainer.cue_time(words, "1932,") == 0.3
+def test_merged_tts_tokens_split_into_cueable_words():
+    from shorts.narration import split_words
+    words = split_words([[0.0, 0.2, "But"], [0.3, 0.9, "in 1932"], [1.1, 1.4, "a"]])
+    assert [w[2] for w in words] == ["But", "in", "1932", "a"]
     assert explainer.cue_time(words, "in") == 0.3
+    assert explainer.cue_time(words, "1932,") == pytest.approx(0.5)
+    assert [s for _, s in __import__("shorts.story", fromlist=["x"]).shot_starts(
+        [{}, {"at": "in"}, {"at": "1932"}], words, 0.0)] == pytest.approx([0.0, 0.3, 0.5])

@@ -25,7 +25,7 @@ def cue_time(words, word: str, after: float = 0.0) -> float:
     """Start time of the first spoken `word` at or after `after` (scene-local seconds)."""
     target = _norm(word)
     for s, _, w in words:
-        if s >= after - 1e-6 and (_norm(w) == target or target in (_norm(p) for p in w.split())):
+        if s >= after - 1e-6 and _norm(w) == target:
             return s
     raise ValueError(f"Cue word {word!r} is not spoken in this scene after {after:.2f}s")
 
