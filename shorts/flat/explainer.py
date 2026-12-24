@@ -364,6 +364,8 @@ def draw_element(canvas, e: dict, t: float):
                     min(1.0, e.get("strength", 0.6 if e.get("lit") else 1.0) + (light_level(e, t) if e.get("lit") else 0.0)))
     elif kind == "akita":
         coat = dict(refkit.AKITA, **{k: style.color(e[k]) for k in ("coat", "saddle", "pale") if e.get(k)})
+        if e.get("color"):
+            coat["coat"] = tint(coat["coat"])
         rim = style.color(e.get("rim")) if e.get("rim") else None
         if e.get("pose") == "lie":
             refkit.dog_lie(canvas, 0, 0, size, t, e.get("mood", "sleep"), coat, rim, e.get("seed", 0))
