@@ -12,3 +12,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Blender renders
+blender/**/frames/
+*.blend
+*.blend1
