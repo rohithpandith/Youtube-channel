@@ -8,6 +8,20 @@ Two ways to make videos for the channel:
 
 Both can upload straight to YouTube.
 
+## 3D science Shorts (Blender)
+
+`blender/energy_inside_you/` builds and renders "Energy Inside You", a silent 28 s 1080×1920 30 fps Short, in
+Blender Cycles (free, GPU via OptiX/CUDA). `scene.py` creates the whole scene in Python (silhouette, cells,
+atom lattice, electron clouds pushing back, E = mc², energy waves), `captions.py` burns in the top-safe-area
+captions and encodes H.264 without audio.
+
+```bash
+# Blender 4.2 LTS; full render takes about 2 h on a Tesla T4
+BLENDER=/path/to/blender blender/energy_inside_you/render.sh output/energy_inside_you.mp4
+# Faster test: half resolution, every 10th frame, fewer samples
+blender -b -P blender/energy_inside_you/scene.py -- --out /tmp/frames/ --scale 50 --step 10 --samples 16
+```
+
 ## Space Shorts (code-drawn)
 
 Each video is described by a JSON spec in `specs/`. Edit the text, facts and objects there; no code changes needed.
