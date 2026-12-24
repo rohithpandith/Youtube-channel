@@ -122,7 +122,7 @@ def dog_head(canvas, mood="calm", t=0.0, look=(0.0, 0.0), c=AKITA, scale=1.0, ri
         canvas.drawPath(_oval(0.30 * S, -0.845 * S, 0.24 * S, 0.13 * S, 4), paint(c["pale"]))        # muzzle
         canvas.drawPath(_oval(0.10 * S, -0.79 * S, 0.24 * S, 0.12 * S), paint(c["pale"]))          # cheek
         canvas.drawPath(_oval(0.06 * S, -0.745 * S, 0.34 * S, 0.06 * S), paint(_shadow(c["coat"], 0.14)))  # jaw shade
-        fur_marks(canvas, head, darker(c["saddle"], 0.12), 26, seed + 13, 0.025 * S, 0.3, 20, 25)
+        fur_marks(canvas, head, darker(c["saddle"], 0.12), 26, seed + 13, 0.022 * S, 0.14, 20, 25)
         canvas.drawPath(_oval(0.0 * S, -0.80 * S, 0.22 * S, 0.12 * S, -20), paint(c["pale"]))  # cheek ruff
         if rim:
             rim_light(canvas, head, rim, 0.012 * S, away=(-0.7, -0.4))
@@ -189,8 +189,8 @@ def dog(canvas, x, y, size, t=0.0, mood="calm", c=AKITA, rim=None, look=(0, 0), 
         canvas.drawPath(hp, paint(_shadow(c["coat"], 0.28), stroke=0.012 * S))   # haunch crease
         canvas.drawPath(_oval(-0.05 * S, -0.06 * S, 0.5 * S, 0.12 * S), paint(_shadow(c["coat"], 0.25)))  # belly shade
         canvas.drawPath(_oval(0.08 * S, -0.74 * S, 0.3 * S, 0.1 * S, -15), paint(_shadow(c["coat"], 0.2), 0.8))  # under-jaw shade
-        fur_marks(canvas, body, darker(c["saddle"], 0.15), 70, seed + 11, 0.035 * S, 0.35, 60, 30)
-        fur_marks(canvas, haunch, darker(c["coat"], 0.18), 18, seed + 12, 0.03 * S, 0.45, 110, 20)
+        fur_marks(canvas, body, darker(c["saddle"], 0.15), 70, seed + 11, 0.03 * S, 0.16, 60, 30)
+        fur_marks(canvas, haunch, darker(c["coat"], 0.18), 18, seed + 12, 0.028 * S, 0.2, 110, 20)
         if rim:
             rim_light(canvas, body, rim, 0.014 * S, away=(-0.8, -0.3))
     clipped(canvas, body, body_detail)
@@ -444,7 +444,7 @@ def dog_lie(canvas, x, y, size, t=0.0, mood="sleep", c=AKITA, rim=None, seed=0):
         canvas.drawPath(blob([(-0.72, -0.12), (-0.6, -0.32), (-0.25, -0.4), (0.05, -0.38), (-0.2, -0.26), (-0.55, -0.2)], S), paint(c["saddle"], 0.75))
         canvas.drawPath(_oval(-0.5 * S, -0.1 * S, 0.36 * S, 0.24 * S), paint(lighter(c["coat"], 0.12)))  # haunch
         canvas.drawPath(_oval(-0.2 * S, 0.0, 1.0 * S, 0.08 * S), paint(darker(c["coat"], 0.25)))
-        fur_marks(canvas, body, darker(c["saddle"], 0.15), 50, seed + 11, 0.035 * S, 0.35, 10, 25)
+        fur_marks(canvas, body, darker(c["saddle"], 0.15), 50, seed + 11, 0.03 * S, 0.16, 10, 25)
         if rim:
             rim_light(canvas, body, rim, 0.014 * S, away=(-0.3, -0.9))
     clipped(canvas, body, det)
