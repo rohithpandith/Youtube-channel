@@ -137,17 +137,17 @@
      ],
      "luma": [
       0.33,
-      0.48
+      0.5
      ],
      "note": "music ducked to -78 dB for 0.8 s, thunder at 7.2 s with flash, shocked face and push-in landing together"
     },
     {
      "what": "black freeze beat + slow bolt growth + HUD",
      "span": [
-      9.8,
+      12.0,
       23.0
      ],
-     "luma": 0.16,
+     "luma": 0.14,
      "note": "darkest shot, as in the reference (0.08)"
     },
     {
@@ -156,7 +156,7 @@
       23.0,
       33.0
      ],
-     "luma": 0.23,
+     "luma": 0.28,
      "note": "reference 0.22"
     },
     {
@@ -165,7 +165,7 @@
       33.0,
       40.9
      ],
-     "luma": 0.13,
+     "luma": 0.17,
      "note": "reference 0.12"
     }
    ],
