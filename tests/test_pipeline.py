@@ -3,6 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
+import generate_video
 import pipeline
 import upload_video
 
@@ -33,6 +34,18 @@ def test_missing_youtube_credentials_exit_before_generation(pipeline_run):
 
     pipeline_run.generate_video.assert_not_called()
     pipeline_run.generate_metadata.assert_not_called()
+
+
+def test_missing_gemini_key_exits_before_youtube_authentication(pipeline_run, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    monkeypatch.setattr(pipeline, "get_client", generate_video.get_client)
+    monkeypatch.setattr(pipeline, "get_youtube_service", pipeline_run.get_youtube_service)
+
+    with pytest.raises(SystemExit, match="GEMINI_API_KEY is not set"):
+        pipeline.main()
+
+    pipeline_run.get_youtube_service.assert_not_called()
 
 
 def test_skip_upload_generates_without_youtube_credentials(pipeline_run, monkeypatch):

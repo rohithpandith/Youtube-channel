@@ -67,8 +67,8 @@ def main() -> None:
     parser.add_argument("--skip-upload", action="store_true", help="Only generate the video.")
     args = parser.parse_args()
 
-    youtube = None if args.skip_upload else get_youtube_service()
     client = get_client()
+    youtube = None if args.skip_upload else get_youtube_service()
     shorts = args.aspect_ratio == "9:16"
 
     title, description, tags = args.title, args.description, parse_tags(args.tags)
