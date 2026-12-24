@@ -1354,7 +1354,7 @@ def ribbon_bolt(canvas, pts, progress=1.0, width=24.0, t=0.0, seed=0, glow="#53f
     inside a cyan edge, a tight blurred glow, small faint halos and crackling side sparks. `progress` reveals it
     from the first point, so a slow 0 -> 1 is a slow-motion strike."""
     pp = _partial(pts, progress)
-    if len(pp) < 2 or pp[0] == pp[-1]:
+    if len(pp) < 2 or all(p == pp[0] for p in pp):
         return
     w1 = width * 0.15 if progress >= 1 else width * 0.6
     for x, y in pp[::2]:
