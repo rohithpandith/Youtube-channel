@@ -140,10 +140,9 @@ that circle (the content of a `magnifier`).
 | `jellyfish` | `size` (bell width), `color`, `core` (glowing stomach), `mood`, `pulse` (beats/s), `rim`, `curl` (`[from, to]`, 1 = shrunk into a cyst), `curl_at`, `curl_duration` |
 | `polyp` | colony of `count` stalks standing on `pos`; `buds` (`[from, to]`, grows baby jellyfish), `buds_at`, `buds_duration`, `bud_color` |
 | `fish` | `size` (length), `color`, `mood`, `rim`, `mouth` (0-1 open jaw); swims right, use `to` to cross the frame |
-| `storm_clouds` light | `glow` lights the bank from inside; `lit` hits flash it brighter (lightning in the cloud) |
 | `astronaut` | round-helmet explorer, head and shoulders; `size` (helmet width), `color` (suit), `mood`, `look`, `skin`, `visor`, `rim`, `back` (seen from behind), `lit` (light hits flood the visor and face) |
 | `bolt` | branching lightning from `pos` to `to`; grows over `grow` s (or exactly until the word `grow_until`; seconds = slow motion), `ease` (power), `grown` (share already drawn when the shot opens), `branches`, `width`, `halo` (air glow colour), `flicker`, `life` (fades this many s after landing), `seed` |
-| `storm_clouds` | cumulus mass of merged puffs, `size` wide and `size * aspect` tall; `color`, `rim` (lit tops), `glow` (light inside), `count`, `seed` |
+| `storm_clouds` | cumulus mass of merged puffs, `size` wide and `size * aspect` tall; `color`, `rim` (lit tops), `glow` (light inside), `lit` (light hits flash it brighter), `count`, `seed` |
 | `burst` | blast seen at an angle: bright `core`, glowing well and `rings` pulsing out (`pulse`/s), `tilt` |
 | `glider` | small flapping sky creature (good in a `crowd` drifting across a wide shot) |
 | `shafts` | screen-wide soft vertical light columns; `color`, `count`, `strength` |
