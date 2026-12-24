@@ -599,4 +599,4 @@ def city_street(canvas, width, height, t=0.0, seed=7, night=1.0, cam_h=95.0, hor
 
 def _rgb(c):
     c = c.lstrip("#")
-    return (255, int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16))
+    return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16))
