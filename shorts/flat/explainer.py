@@ -337,7 +337,7 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "puff_band":
         tx, ty = _xy(e, "to")
         shapes.puff_band(canvas, 0, 0, tx - x, ty - y, size, tint("#2a0d52"), style.color(e.get("inner"), "#3d1a78"),
-                         style.color(e.get("dots"), "#6b3fd0") if e.get("dots", True) else None, t, e.get("seed", 0),
+                         style.color(e["dots"] if isinstance(e.get("dots"), str) else None, "#6b3fd0") if e.get("dots", True) else None, t, e.get("seed", 0),
                          e.get("side", 1), e.get("count", 60))
     elif kind == "vortex":
         shapes.vortex(canvas, 0, 0, size, tint("#7e4cf0"), t, style.color(e.get("core"), "#ffffff"),
