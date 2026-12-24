@@ -14,7 +14,7 @@ from ..narration import speak
 from ..render import Timeline, View
 from ..story import _norm, plain_text, shot_starts
 from ..draw import hex_rgb
-from . import mix, motion, sfx, shapes, style, transitions, ui
+from . import mix, motion, refkit, sfx, shapes, style, transitions, ui
 
 FADE_OUT = 0.6
 ACTIONS = ("pulse", "shake", "jump", "wobble", "flash", "spin")
@@ -362,6 +362,33 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "lamp":
         shapes.lamp(canvas, 0, 0, size, tint("#ffd27a"), t, style.color(e.get("post"), "#1d1433"),
                     min(1.0, e.get("strength", 0.6 if e.get("lit") else 1.0) + (light_level(e, t) if e.get("lit") else 0.0)))
+    elif kind == "akita":
+        coat = dict(refkit.AKITA, **{k: style.color(e[k]) for k in ("coat", "saddle", "pale") if e.get(k)})
+        rim = style.color(e.get("rim")) if e.get("rim") else None
+        if e.get("pose") == "lie":
+            refkit.dog_lie(canvas, 0, 0, size, t, e.get("mood", "sleep"), coat, rim, e.get("seed", 0))
+        else:
+            refkit.dog(canvas, 0, 0, size, t, e.get("mood", "calm"), coat, rim, tuple(e.get("look", (0, 0))),
+                       e.get("seed", 0), e.get("wag", 0.0))
+    elif kind == "bust":
+        refkit.bust(canvas, 0, 0, size, e.get("mood", "calm"), t, style.color(e.get("skin"), "#f2b48a"),
+                    style.color(e.get("hair"), "#4a2414"), e.get("hair_style", "short"), tint("#1d6f9a"),
+                    style.color(e.get("shirt"), "#ffffff"), tuple(e.get("look", (0, 0))), e.get("seed", 0),
+                    e.get("turn", 0.0), style.color(e.get("rim")) if e.get("rim") else None, e.get("hand", False),
+                    style.color(e.get("earring")) if e.get("earring") else None)
+    elif kind == "station":
+        k = light_level(e, t) if e.get("lit") else 0.0
+        refkit.station(canvas, -size / 2, 0, size, t, tint("#e9d3a6"), style.color(e.get("timber"), "#5a3a3a"),
+                       style.color(e.get("roof"), "#3c4a6e"), min(1.0, e.get("night", 0.0) + k),
+                       style.color(e.get("glow"), "#ffcf7a"), e.get("clock", True))
+    elif kind == "train_front":
+        refkit.train_front(canvas, 0, 0, size, tint("#3b5fa8"), t, e.get("lights", 1.0))
+    elif kind == "city_street":
+        h = size * e.get("aspect", HEIGHT / WIDTH)
+        canvas.translate(-size / 2, -h / 2)
+        canvas.clipRect(skia.Rect.MakeWH(size, h))
+        refkit.city_street(canvas, size, h, t, e.get("seed", 7), e.get("night", 1.0), e.get("cam_h", 95.0),
+                           e.get("horizon", 0.24), drift=e.get("drift", 0.0), lit=e.get("lit_windows", 0.05))
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
@@ -378,7 +405,8 @@ def draw_element(canvas, e: dict, t: float):
 
 
 PROPS = ("astronaut", "bolt", "storm_clouds", "glow_pool", "puff_mass", "puff_band", "vortex", "burst", "glider", "shafts", "flash", "readout", "glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
-         "leaf", "cracked_ground", "jellyfish", "polyp", "fish", "dog", "train", "skyline", "lamp", "person")
+         "leaf", "cracked_ground", "jellyfish", "polyp", "fish", "dog", "train", "skyline", "lamp", "person",
+         "akita", "bust", "station", "train_front", "city_street")
 
 
 def fixed(e: dict) -> bool:

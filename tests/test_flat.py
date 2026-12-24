@@ -399,3 +399,31 @@ def test_merged_tts_tokens_split_into_cueable_words():
     assert explainer.cue_time(words, "1932,") == pytest.approx(0.5)
     assert [s for _, s in __import__("shorts.story", fromlist=["x"]).shot_starts(
         [{}, {"at": "in"}, {"at": "1932"}], words, 0.0)] == pytest.approx([0.0, 0.3, 0.5])
+
+
+def test_refkit_elements_draw_and_change_with_mood():
+    import skia
+    from shorts.flat import refkit
+
+    def snap(fn):
+        surf = skia.Surface(320, 320)
+        c = surf.getCanvas()
+        c.clear(skia.ColorWHITE)
+        fn(c)
+        return surf.makeImageSnapshot().toarray()
+
+    calm = snap(lambda c: refkit.dog(c, 160, 300, 200, 0.0, "calm"))
+    sad = snap(lambda c: refkit.dog(c, 160, 300, 200, 0.0, "sad"))
+    assert (calm != sad).any()
+    assert (snap(lambda c: refkit.dog_lie(c, 160, 300, 120)) != 255).any()
+    a = snap(lambda c: refkit.bust(c, 160, 320, 300, "sad", hand=True))
+    b = snap(lambda c: refkit.bust(c, 160, 320, 300, "happy", style="long"))
+    assert (a != b).any()
+    for fn in (lambda c: refkit.station(c, 20, 300, 280, night=1.0), lambda c: refkit.train_front(c, 160, 300, 200),
+               lambda c: refkit.city_street(c, 320, 320, t=1.0, drift=3.0)):
+        assert (snap(fn) != 255).any()
+
+
+def test_refkit_elements_render_through_json_spec():
+    from shorts.flat import explainer
+    assert {"akita", "bust", "station", "train_front", "city_street"} <= set(explainer.PROPS)
