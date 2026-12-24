@@ -57,12 +57,11 @@ class Timeline:
         half = self.transition / 2
         if i + 1 < len(self.views) and remaining < half:
             p = ease((half - remaining) / self.transition)
-            self._layer(canvas, view, local, 1 - p, 1 + 1.6 * p)
-            self._layer(canvas, self.views[i + 1], 0.0, p, 0.55 + 0.45 * p)
+            self._crossfade(canvas, view, local, self.views[i + 1], 0.0, p)
         elif i > 0 and local < half:
             p = ease((half + local) / self.transition)
-            self._layer(canvas, self.views[i - 1], self.views[i - 1].duration, 1 - p, 1 + 1.6 * p)
-            self._layer(canvas, view, local, p, 0.55 + 0.45 * p)
+            previous = self.views[i - 1]
+            self._crossfade(canvas, previous, previous.duration, view, local, p)
         else:
             view.draw(canvas, local)
         if self.watermark:
@@ -71,11 +70,16 @@ class Timeline:
         if fade < 1:
             canvas.drawRect(skia.Rect.MakeWH(WIDTH, HEIGHT), paint("#000000", 1 - fade))
 
+    def _crossfade(self, canvas, outgoing, outgoing_time, incoming, incoming_time, progress):
+        incoming_alpha = round(255 * progress)
+        self._layer(canvas, outgoing, outgoing_time, 255 - incoming_alpha, 1 + 1.6 * progress)
+        self._layer(canvas, incoming, incoming_time, incoming_alpha, 0.55 + 0.45 * progress)
+
     @staticmethod
     def _layer(canvas, view, local, alpha, zoom):
-        if alpha <= 0.003:
+        if alpha == 0:
             return
-        canvas.saveLayerAlpha(None, int(255 * alpha))
+        canvas.saveLayer(None, skia.Paint(Alpha=alpha, BlendMode=skia.BlendMode.kPlus))
         canvas.translate(WIDTH / 2, HEIGHT / 2)
         canvas.scale(zoom, zoom)
         canvas.translate(-WIDTH / 2, -HEIGHT / 2)
