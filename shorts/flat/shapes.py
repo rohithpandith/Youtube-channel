@@ -1243,3 +1243,272 @@ def glider(canvas, x, y, size, color="#3b6fd6", t=0.0, seed=0.0):
     p.close()
     canvas.drawPath(p, paint(color, 0.9))
     canvas.drawPath(p, paint(lighter(color, 0.35), 0.5, stroke=size * 0.02))
+
+
+# ------------------------------------------------------------------ long-form craft (measured on the storm study)
+def _rnd(i, k, seed=0.0):
+    return (math.sin((i + 1) * 12.9898 + k * 78.233 + seed * 7.1) * 43758.5453) % 1.0
+
+
+@lru_cache(maxsize=None)
+def _grain_shader(seed: int = 0) -> skia.Shader:
+    """Tileable stipple: sparse bright specks, used to break up soft glows the way the long-form films do."""
+    import numpy as np
+    g = np.random.default_rng(seed).random((256, 256))
+    a = ((g > 0.55) * g * 255).astype(np.uint8)
+    rgba = np.ascontiguousarray(np.dstack([np.full_like(a, 255)] * 3 + [a]))
+    img = skia.Image.fromarray(rgba, colorType=skia.kRGBA_8888_ColorType)
+    return img.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, skia.SamplingOptions())
+
+
+def grain(canvas, width, height, t=0.0, strength: float = 0.06):
+    """Film-grain overlay that shimmers 12 times a second; keep it faint (0.04-0.08)."""
+    p = skia.Paint(Alphaf=strength, BlendMode=skia.BlendMode.kOverlay)
+    p.setShader(_grain_shader(int(t * 12) % 4))
+    canvas.drawRect(skia.Rect.MakeWH(width, height), p)
+
+
+def glow_pool(canvas, x, y, r, color="#eb02cf", strength: float = 1.0, grain_amount: float = 0.35, t=0.0):
+    """Saturated pool of light (magma, bioluminescence, light behind clouds) whose soft edge breaks into stipple
+    instead of a smooth blur - the grain lives only inside the light."""
+    rect = skia.Rect.MakeXYWH(x - r, y - r, 2 * r, 2 * r)
+    canvas.saveLayer(rect)
+    p = skia.Paint(AntiAlias=True)
+    p.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y), max(r, 1.0),
+                                               [argb(color, strength), argb(color, strength * 0.85), argb(color, 0)],
+                                               [0.0, 0.55, 1.0]))
+    canvas.drawCircle(x, y, r, p)
+    if grain_amount > 0:
+        g = skia.Paint(Alphaf=grain_amount, BlendMode=skia.BlendMode.kDstOut)
+        g.setShader(_grain_shader(int(t * 12) % 4))
+        canvas.drawRect(rect, g)
+    canvas.restore()
+
+
+def zigzag(x0, y0, x1, y1, seed=0, turns: int = 6, swing: float = 0.35):
+    """Angular path with hard alternating kinks (lightning, energy, cracks): each leg swings sideways by `swing`
+    of the leg length, alternating sides, with jittered spacing."""
+    L = math.hypot(x1 - x0, y1 - y0) or 1.0
+    nx, ny = -(y1 - y0) / L, (x1 - x0) / L
+    pts = [(x0, y0)]
+    for i in range(1, turns):
+        u = (i + (_rnd(i, 1, seed) - 0.5) * 0.6) / turns
+        side = (1 if i % 2 else -1) * swing * L / turns * (0.6 + 0.8 * _rnd(i, 2, seed))
+        pts.append((x0 + (x1 - x0) * u + nx * side, y0 + (y1 - y0) * u + ny * side))
+    pts.append((x1, y1))
+    return pts
+
+
+def _partial(pts, k):
+    if k >= 1:
+        return list(pts)
+    seg = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])]
+    left, out = sum(seg) * max(k, 0.0), [pts[0]]
+    for a, b, s in zip(pts, pts[1:], seg):
+        if left >= s:
+            out.append(b)
+            left -= s
+        else:
+            f = left / s if s else 0
+            out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+            break
+    return out if len(out) > 1 else [pts[0], pts[0]]
+
+
+def _ribbon(pts, w0, w1):
+    n, left, right = len(pts), [], []
+    for i, (x, y) in enumerate(pts):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, n - 1)]
+        d = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+        nx, ny = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
+        w = (w0 + (w1 - w0) * (i / max(n - 1, 1)) ** 2) / 2  # stays thick, then tapers fast to the tip
+        left.append((x + nx * w, y + ny * w))
+        right.append((x - nx * w, y - ny * w))
+    p = skia.Path()
+    p.moveTo(*left[0])
+    for q in left[1:] + right[::-1]:
+        p.lineTo(*q)
+    p.close()
+    return p
+
+
+def crackle(canvas, x, y, size, t, seed=0, color="#c8fbff", alpha: float = 0.85):
+    """Three thin jittering sparks around a point, re-drawn 12 times a second."""
+    frame = math.floor(t * 12)
+    for j in range(3):
+        a = _rnd(j, 3, seed) * 6.28 + frame * 0.7
+        p = skia.Path()
+        px, py = x, y
+        p.moveTo(px, py)
+        for k in range(4):
+            a += (_rnd(k + j * 7, 4, seed + frame) - 0.5) * 1.6
+            px += math.cos(a) * size / 4
+            py += math.sin(a) * size / 4
+            p.lineTo(px, py)
+        canvas.drawPath(p, paint(color, alpha, stroke=max(1.2, size * 0.02)))
+
+
+def ribbon_bolt(canvas, pts, progress=1.0, width=24.0, t=0.0, seed=0, glow="#53fff0", core="#ffffff",
+                edge="#bffcff", glow_strength: float = 1.0, sparks: bool = True):
+    """Thick flat lightning ribbon along an angular polyline (see `zigzag`), tapering to a point: a bright core
+    inside a cyan edge, a tight blurred glow, small faint halos and crackling side sparks. `progress` reveals it
+    from the first point, so a slow 0 -> 1 is a slow-motion strike."""
+    pp = _partial(pts, progress)
+    if len(pp) < 2 or pp[0] == pp[-1]:
+        return
+    w1 = width * 0.15 if progress >= 1 else width * 0.6
+    for x, y in pp[::2]:
+        halo(canvas, x, y, width * 2.2, glow, 0.14 * glow_strength, 2.0)
+    body = _ribbon(pp, width, w1)
+    canvas.drawPath(body, paint(glow, 0.55 * glow_strength, blur=width * 0.9))
+    canvas.drawPath(body, paint(edge))
+    canvas.drawPath(_ribbon(pp, width * 0.55, w1 * 0.5), paint(core))
+    if sparks:
+        for i in range(1, len(pp) - 1, 2):
+            crackle(canvas, pp[i][0], pp[i][1], width * 3.5, t, seed + i)
+
+
+PUFF_SHAPES = {  # outlines in units of `size` around the element centre
+    "tower": [(-0.5, -0.45), (0.5, -0.5), (0.35, -0.25), (0.12, -0.2), (0.18, 0.5), (-0.2, 0.5), (-0.12, -0.2),
+              (-0.4, -0.25)],
+    "mound": [(-0.5, 0.25), (-0.3, -0.1), (0.0, -0.25), (0.3, -0.1), (0.5, 0.25)],
+    "column": [(-0.15, -0.5), (0.15, -0.5), (0.2, 0.5), (-0.2, 0.5)],
+    "blob": [(math.cos(a) * 0.5, math.sin(a) * 0.35) for a in [i * math.pi / 6 for i in range(12)]],
+}
+
+
+def _op(a, b, op):
+    """Skia path boolean that returns None instead of raising on degenerate geometry."""
+    try:
+        return skia.Op(a, b, op)
+    except RuntimeError:
+        return None
+
+
+def _inside(px, py, poly):
+    hit = False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if (ay > py) != (by > py) and px < ax + (bx - ax) * (py - ay) / (by - ay):
+            hit = not hit
+    return hit
+
+
+def puff_mass(canvas, x, y, size, color="#1a0d2a", t=0.0, seed=0, shape="tower", count: int = 70,
+              rim="#5f33c4", light=(-0.6, -0.8), progress: float = 1.0, puff: float = 0.06, glow=None,
+              glow_strength: float = 0.0):
+    """Cauliflower mass (thunderhead, ash plume, smoke, foliage) filling an outline with many small overlapping
+    puffs: a darker body, puffs lit on the `light` side and a thin lit rim. `shape` is a preset name or a list of
+    [x, y] points in units of `size`. `progress` grows it from the bottom up (rising plume). `glow` lights it from
+    inside (lightning in a cloud, fire in smoke) without washing out the frame around it."""
+    poly = PUFF_SHAPES[shape] if isinstance(shape, str) else [tuple(p) for p in shape]
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    puffs, i = [], 0
+    while len(puffs) < count and i < count * 40:
+        u, v = min(xs) + (max(xs) - min(xs)) * _rnd(i, 1, seed), min(ys) + (max(ys) - min(ys)) * _rnd(i, 2, seed)
+        if _inside(u, v, poly):
+            puffs.append((u, v, puff * (0.6 + 0.8 * _rnd(i, 3, seed)), True))
+        i += 1
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):  # puffs on the outline make the bumpy silhouette
+        L = math.hypot(bx - ax, by - ay)
+        for j in range(max(1, int(L / (puff * 1.2)))):
+            f = j / max(1, int(L / (puff * 1.2)))
+            puffs.append((ax + (bx - ax) * f, ay + (by - ay) * f, puff * (0.7 + 0.6 * _rnd(j, 5, seed + ax)), False))
+    top, bottom = min(ys), max(ys)
+    cut = bottom - (bottom - top + puff * 2) * progress
+    mass = skia.Path()
+    live = []
+    for u, v, r, inner in puffs:
+        grow = min(1.0, max(0.0, (cut - v) / -(puff * 2) + 1)) if progress < 1 else 1.0
+        if grow <= 0:
+            continue
+        rr = r * size * grow * (1 + 0.03 * math.sin(t * 0.8 + u * 9 + v * 7))
+        live.append((x + u * size, y + v * size, rr, inner))
+        mass.addCircle(x + u * size, y + v * size, rr)
+    if not live:
+        return
+    core = skia.Path()  # fill the outline itself too (up to the growth line), so sparse puffs never leave holes
+    core.addPoly([skia.Point(x + u * size * 0.92, y + v * size * 0.92) for u, v in poly], True)
+    if progress < 1:
+        core = _op(core, skia.Path.Rect(skia.Rect.MakeLTRB(x - size, y + (cut + puff) * size, x + size, y + size)),
+                   skia.PathOp.kIntersect_PathOp)
+    if core:
+        mass.addPath(core)
+    mass = _op(mass, skia.Path(), skia.PathOp.kUnion_PathOp) or mass
+    lx, ly = light
+    shade, lit = darker(color, 0.4), lighter(color, 0.22)
+    canvas.drawPath(mass, paint(color))
+    canvas.save()
+    canvas.clipPath(mass, doAntiAlias=True)
+    lobes = [q for i, q in enumerate(live) if q[3] and _rnd(i, 7, seed) < 0.35]
+    reach = max(abs((q[0] - x) * lx + (q[1] - y) * ly) for q in live) or 1.0
+    for px, py, r, _ in sorted(lobes, key=lambda q: (q[0] - x) * lx + (q[1] - y) * ly):  # scalloped crevices
+        f = 0.5 + 0.5 * ((px - x) * lx + (py - y) * ly) / reach  # lobes facing the light are lighter
+        canvas.drawCircle(px, py, r * 1.15, paint(shade))
+        canvas.drawCircle(px + lx * r * 0.2, py + ly * r * 0.2, r * 1.1, paint(mix(color, lit, 0.6 * f)))
+    away = skia.Path(mass)
+    away.offset(-lx * size * 0.035, -ly * size * 0.035)
+    sunlit = _op(mass, away, skia.PathOp.kDifference_PathOp)
+    if sunlit:
+        canvas.drawPath(sunlit, paint(lit))
+    if glow and glow_strength > 0:
+        g = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kScreen)
+        g.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y), size * 0.6,
+                                                   [argb(glow, min(1.0, glow_strength)), argb(glow, 0.0)], [0.0, 1.0]))
+        canvas.drawPaint(g)
+    if rim:
+        sh = skia.Path(mass)
+        sh.offset(-lx * size * 0.006, -ly * size * 0.006)
+        edge = _op(mass, sh, skia.PathOp.kDifference_PathOp)
+        if edge:
+            canvas.drawPath(edge, paint(rim, 0.8))
+    canvas.restore()
+
+
+def puff_band(canvas, x0, y0, x1, y1, thickness, color="#2a0d52", inner="#3d1a78", dots="#6b3fd0", t=0.0, seed=0,
+              side: int = 1, count: int = 60):
+    """A band of overlapping puffs along a line (canyon walls of cloud, ridges, reefs, smoke trails): an outer row,
+    a lighter inner row offset toward `side` (+1/-1 = which normal faces the viewer's open space) and dotted
+    bubbles along the lit edge."""
+    L = math.hypot(x1 - x0, y1 - y0) or 1.0
+    nx, ny = -(y1 - y0) / L * side, (x1 - x0) / L * side
+    outer, inside = skia.Path(), skia.Path()
+    for i in range(count):
+        u = i / (count - 1)
+        px, py = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+        b = 1 + 0.03 * math.sin(t * 0.9 + i)
+        outer.addCircle(px - nx * thickness * 0.3, py - ny * thickness * 0.3, thickness * (0.45 + 0.3 * _rnd(i, 1, seed)) * b)
+        inside.addCircle(px + nx * thickness * 0.05, py + ny * thickness * 0.05, thickness * (0.3 + 0.25 * _rnd(i, 2, seed)) * b)
+    canvas.drawPath(outer, paint(color))
+    canvas.drawPath(inside, paint(inner))
+    for i in range(count):
+        if dots and _rnd(i, 3, seed) < 0.45:
+            u = i / (count - 1)
+            canvas.drawCircle(x0 + (x1 - x0) * u + nx * thickness * 0.3, y0 + (y1 - y0) * u + ny * thickness * 0.3,
+                              thickness * (0.12 + 0.1 * _rnd(i, 4, seed)), paint(dots, 0.9))
+
+
+def vortex(canvas, x, y, size, color="#7e4cf0", t=0.0, core="#ffffff", rim="#14003b", spin: float = 0.35,
+           tilt: float = 0.72, rings: int = 7):
+    """A well seen at an angle (whirlpool, storm eye, drain, accretion disc): dark surround, glowing bowl with a
+    bright core, and dashed arcs that orbit slower toward the rim (`spin` turns per second at the core)."""
+    rx, ry = size / 2, size / 2 * tilt
+    bowl = skia.Rect.MakeLTRB(x - rx, y - ry, x + rx, y + ry)
+    canvas.drawOval(skia.Rect.MakeLTRB(x - rx * 1.25, y - ry * 1.25, x + rx * 1.25, y + ry * 1.25), paint(rim))
+    p = skia.Paint(AntiAlias=True)
+    p.setShader(skia.GradientShader.MakeRadial(skia.Point(x, y + ry * 0.1), rx,
+                                               [argb(core, 1), argb(lighter(color, 0.5), 0.95), argb(color, 0.9),
+                                                argb(darker(color, 0.5), 1)], [0, 0.2, 0.45, 1.0]))
+    canvas.drawOval(bowl, p)
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.scale(1, tilt)
+    for ring in range(rings):
+        r = rx * (0.25 + 0.7 * ring / max(rings - 1, 1))
+        a0 = math.degrees(t * spin * 2 * math.pi / (1 + ring * 0.6)) + ring * 47
+        for k in range(3):
+            arc = skia.Path()
+            arc.addArc(skia.Rect.MakeXYWH(-r, -r, 2 * r, 2 * r), a0 + k * 120, 40 + 25 * _rnd(ring, k))
+            canvas.drawPath(arc, paint(lighter(color, 0.6) if ring < rings // 2 else lighter(color, 0.25),
+                                       0.6, stroke=max(2.0, size * 0.005)))
+    canvas.restore()
+    canvas.drawOval(bowl, paint(darker(color, 0.6), stroke=size * 0.02))

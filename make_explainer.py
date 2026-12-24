@@ -3,13 +3,10 @@
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
-
-from shorts import audio
-from shorts.flat import explainer, script
-from shorts.render import render
 
 
 def load_spec(path: str) -> dict:
@@ -35,6 +32,12 @@ def main() -> None:
     args = parser.parse_args()
 
     spec = load_spec(args.spec)
+    if spec.get("format") == "landscape":  # must be set before the renderer modules read the frame size
+        os.environ["SHORTS_FORMAT"] = "landscape"
+    from shorts import audio
+    from shorts.flat import explainer, script
+    from shorts.render import render
+
     root = Path(args.spec).resolve().parent
     timeline, samples = explainer.build(spec, root, music=not args.no_music)
     for warning in script.check([s["text"] for s in spec["scenes"]], timeline.duration):

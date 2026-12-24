@@ -337,3 +337,35 @@ def test_camera_offset_and_depth_scale_the_move():
     beats = motion.CameraBeats([{"_t": 0.0, "offset": [0, 0.5], "duration": 1.0}])
     zoom, fx, fy, dx, dy = beats.transform(2.0, 100, 200)
     assert zoom == 1 and dy == pytest.approx(-100)
+
+
+def test_long_form_craft_elements_render(tmp_path):
+    spec = {"scenes": [{"text": "The plume rises and then the bolt lets go.", "shots": [{
+        "grain": 0.06, "elements": [
+            {"type": "glow_pool", "pos": [0.5, 0.9], "size": 0.5, "lit": [{"at": "bolt"}]},
+            {"type": "puff_mass", "pos": [0.5, 0.4], "size": 0.8, "grow": 1.0, "lit": [{"at": "bolt"}]},
+            {"type": "puff_mass", "shape": [[-0.5, 0.3], [0, -0.4], [0.5, 0.3]], "rim": False},
+            {"type": "puff_band", "pos": [0.0, 0.2], "to": [0.4, 0.0], "size": 0.08, "dots": False},
+            {"type": "vortex", "pos": [0.5, 0.7], "size": 0.5},
+            {"type": "bolt", "style": "ribbon", "at": "bolt", "pos": [0.4, 0.0], "to": [0.6, 0.8], "grow": 0.5},
+            {"type": "bolt", "style": "ribbon", "at": "lets", "path": [[0.1, 0.1], [0.2, 0.3], [0.1, 0.5]]}]}]}]}
+    timeline, samples = explainer.build(spec, tmp_path, tts=fake_tts, music=False)
+    canvas = skia.Surface(200, 300).getCanvas()
+    for t in (0.0, 0.5, 1.6, 2.0, 2.6):
+        timeline.views[0].draw(canvas, t)
+
+
+def test_zigzag_and_partial_ribbon_reach_their_ends():
+    from shorts.flat import shapes
+    pts = shapes.zigzag(0, 0, 100, 0, seed=1, turns=6)
+    assert pts[0] == (0, 0) and pts[-1] == (100, 0) and len(pts) == 7
+    assert max(abs(y) for _, y in pts) > 2
+    half = shapes._partial(pts, 0.5)
+    assert 1 < len(half) <= len(pts)
+    shapes.ribbon_bolt(skia.Surface(120, 40).getCanvas(), pts, 0.0)
+
+
+def test_landscape_format_env_switches_frame_size():
+    out = subprocess.run([sys.executable, "-c", "from shorts.draw import WIDTH, HEIGHT; print(WIDTH, HEIGHT)"],
+                         cwd=ROOT, env={"SHORTS_FORMAT": "landscape", "PATH": ""}, capture_output=True, text=True)
+    assert out.stdout.split() == ["1920", "1080"]

@@ -1,13 +1,15 @@
 """Drawing helpers: fonts, colors, glowing stars, shaded planets, labels and particle layers."""
 
 import math
+import os
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import skia
 
-WIDTH, HEIGHT = 1080, 1920
+# Vertical Shorts by default; SHORTS_FORMAT=landscape (set before importing `shorts`) renders 16:9 long-form frames.
+WIDTH, HEIGHT = (1920, 1080) if os.environ.get("SHORTS_FORMAT") == "landscape" else (1080, 1920)
 FONT_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
 

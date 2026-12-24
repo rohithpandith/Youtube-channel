@@ -143,7 +143,7 @@ def draw_element(canvas, e: dict, t: float):
     color = style.color(e.get("color"), style.ACCENTS["yellow"])
     kind = e["type"]
     cued = bool(e.get("at") or e.get("delay"))
-    popped = kind not in ("flash", "shafts", "bolt", "readout") and kind in PROPS + ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", cued)
+    popped = kind not in ("flash", "shafts", "bolt", "readout", "glow_pool", "puff_mass", "puff_band", "vortex") and kind in PROPS + ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", cued)
     label_t = t if e.get("pop", cued) else 1e9
     s = motion.pop(t, start) if popped else 1.0
     if s <= 0:
@@ -291,8 +291,15 @@ def draw_element(canvas, e: dict, t: float):
             fade = 1 - min(1.0, max(0.0, (t - start - e.get("grow", 0.25) - e["life"]) / 0.35))
         if fade > 0:
             canvas.saveLayerAlpha(None, int(255 * fade))
-            shapes.bolt(canvas, 0, 0, (tx - x) / s, (ty - y) / s, tint("#e8fbff"), e.get("width", 14) * (1 + k), p, t,
-                        e.get("seed", 0), e.get("branches", 4), style.color(e.get("halo"), "#2ee6c0"), e.get("flicker", 0.25))
+            if e.get("style") == "ribbon":  # thick angular ribbon (long-form look); `path` pins the kinks
+                pts = ([((px * WIDTH - x) / s, (py * HEIGHT - y) / s) for px, py in e["path"]] if e.get("path") else
+                       shapes.zigzag(0, 0, (tx - x) / s, (ty - y) / s, e.get("seed", 0), e.get("turns", 6), e.get("swing", 0.35)))
+                shapes.ribbon_bolt(canvas, pts, p, e.get("width", 24) * WIDTH / 1080 * (1 + 0.5 * k), t, e.get("seed", 0),
+                                   style.color(e.get("halo"), "#53fff0"), tint("#ffffff"), style.color(e.get("edge"), "#bffcff"),
+                                   1.0 + k, e.get("sparks", True))
+            else:
+                shapes.bolt(canvas, 0, 0, (tx - x) / s, (ty - y) / s, tint("#e8fbff"), e.get("width", 14) * (1 + k), p, t,
+                            e.get("seed", 0), e.get("branches", 4), style.color(e.get("halo"), "#2ee6c0"), e.get("flicker", 0.25))
             canvas.restore()
     elif kind == "storm_clouds":
         k = light_level(e, t) if e.get("lit") else 0.0
@@ -314,6 +321,27 @@ def draw_element(canvas, e: dict, t: float):
         canvas.drawPaint(shapes.paint(tint("#ffffff"), min(1.0, k)))
     elif kind == "readout":
         ui.readout(canvas, e.get("lines", []), 0, 0, tint("#9fe8ff"), e.get("text_size", 30), t - start)
+    elif kind == "glow_pool":
+        k = light_level(e, t) if e.get("lit") else 0.0
+        shapes.glow_pool(canvas, 0, 0, size / 2, tint("#eb02cf"), min(1.0, e.get("strength", 0.9) + k),
+                         e.get("grain", 0.35), t)
+    elif kind == "puff_mass":
+        p = 1.0
+        if e.get("grow"):
+            p = motion.in_out((t - start) / e["grow"])
+        k = light_level(e, t) if e.get("lit") else 0.0
+        shapes.puff_mass(canvas, 0, 0, size, tint("#1a0d2a"), t, e.get("seed", 0), e.get("shape", "tower"),
+                         e.get("count", 70), style.color(e.get("rim"), "#5f33c4") if e.get("rim", True) else None,
+                         tuple(e.get("light", (-0.6, -0.8))), p, e.get("puff", 0.06),
+                         style.color(e.get("glow"), "#9fd8ff"), 0.55 * k)
+    elif kind == "puff_band":
+        tx, ty = _xy(e, "to")
+        shapes.puff_band(canvas, 0, 0, tx - x, ty - y, size, tint("#2a0d52"), style.color(e.get("inner"), "#3d1a78"),
+                         style.color(e.get("dots"), "#6b3fd0") if e.get("dots", True) else None, t, e.get("seed", 0),
+                         e.get("side", 1), e.get("count", 60))
+    elif kind == "vortex":
+        shapes.vortex(canvas, 0, 0, size, tint("#7e4cf0"), t, style.color(e.get("core"), "#ffffff"),
+                      style.color(e.get("rim"), "#14003b"), e.get("spin", 0.35), e.get("tilt", 0.72), e.get("rings", 7))
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
@@ -329,7 +357,7 @@ def draw_element(canvas, e: dict, t: float):
     canvas.restore()
 
 
-PROPS = ("astronaut", "bolt", "storm_clouds", "burst", "glider", "shafts", "flash", "readout", "glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
+PROPS = ("astronaut", "bolt", "storm_clouds", "glow_pool", "puff_mass", "puff_band", "vortex", "burst", "glider", "shafts", "flash", "readout", "glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
          "leaf", "cracked_ground", "jellyfish", "polyp", "fish")
 
 
@@ -404,6 +432,8 @@ class FlatShotView(View):
             canvas.restore()
         if shot.get("particles"):
             shapes.particles(canvas, WIDTH, HEIGHT, t, int(shot["particles"]), style.color(shot.get("particle_color"), "#ffffff"))
+        if shot.get("grain", 0):
+            shapes.grain(canvas, WIDTH, HEIGHT, t, float(shot["grain"]))
         if shot.get("vignette", 0):
             shapes.vignette(canvas, WIDTH, HEIGHT, float(shot["vignette"]))
 

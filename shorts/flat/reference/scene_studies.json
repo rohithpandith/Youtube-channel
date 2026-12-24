@@ -191,5 +191,31 @@
         "flash lands ~1 s earlier than the source's"
       ]
     }
+  },
+  "general_lessons_long_form": {
+    "sources": "storm segment shot-for-shot study plus sampled frames from 8 more long-form videos (8qQW4LTWgtc, PqtggjVAi8M, ZSch_NgZpQs, Zpq1GbPqhy4, _Jm620Z6wyo, dKm7T13X7n4, gtDKKJq9u30, h_eoe--f5Jk)",
+    "rules": [
+      "Each subject gets its own visual system (space, deep sea, anatomy, microscopy, weather) with its own palette; there is no single house look applied to everything.",
+      "Brightness follows the emotion: dark held shots for dread or scale, a sudden bright frame for the hit, dark again for the aftermath.",
+      "Several unrelated colour families can share a frame (magenta glow next to cyan light next to orange fire) as long as the background stays dark and low in saturation.",
+      "Coloured light comes in saturated pools whose soft edge breaks into stipple grain; grain sits inside the light, not over the flat fills.",
+      "Clouds, smoke and plumes are dense cauliflower masses with scalloped crevices and one lit side, never a few big circles or a translucent blur.",
+      "Energy (lightning, beams, cracks) is a thick flat ribbon with hard kinks and a small tight glow; big soft halos read as cheap.",
+      "Depth inside a well, eye or crater comes from a near-black rim around a bright core.",
+      "Reaction close-ups fill the frame: the head runs off the top edge.",
+      "Before an impact the sound drops out for 0.5-1.5 s; flash, sound, camera push and reaction then land on the same frame.",
+      "Diagrams, labels, cutaways and maps sit inside the same illustrated world (thin readouts, small tags) instead of covering it."
+    ],
+    "library_tools": {
+      "glow_pool": "light pools with stipple edges",
+      "puff_mass": "cauliflower masses (tower, mound, column, blob or custom outline), growable, lit from inside",
+      "puff_band": "cloud canyon walls and ridges",
+      "vortex": "wells, whirlpools, storm eyes",
+      "bolt style ribbon": "thick angular lightning",
+      "shot grain": "faint film grain",
+      "format landscape": "16:9 long-form frames",
+      "duck": "silence before an impact"
+    },
+    "transfer_test": "Applied to an unrelated story (2022 underwater volcano eruption and its lightning storm): glow pools for magma and light under clouds, a growing ash column, cauliflower plume, crackle then silence then a ribbon strike lighting the cloud from inside, and a top-down umbrella cloud flickering on each counted word."
   }
 }

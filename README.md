@@ -104,7 +104,7 @@ others cut on their `at` word). A shot has a `background` (`night`, `violet`, `s
 `tangerine`, `space`, `lilac`, the darks sampled from the long-form films `midnight`, `indigo`, `abyss`, `ocean`, `lava`,
 or `[top, bottom]`), a `camera` (`static`, `push`, `pull`, `pan`), optional `stars`,
 and `elements` drawn in order. Optional lighting and depth: `spotlight` (`true` or `[x, y]`, soft glow behind the subject),
-`rays` (sun rays from the top-left corner), `particles` (number of floating specks; `particle_color`) and `vignette`
+`grain` (film-grain strength, 0.04-0.08), `rays` (sun rays from the top-left corner), `particles` (number of floating specks; `particle_color`) and `vignette`
 (edge darkening, 0-1). Shading tints shadows indigo and adds a lit rim, so pick saturated base colours. Positions are fractions of the frame, sizes fractions of its width; colours are hex or an accent name
 (`yellow`, `cyan`, `pink`, `crimson`, `orange`, `purple`, `green`, `teal`, `white`, and the long-form accents `neon`,
 `rose`, `magenta`, `rust`, `gold`, `electric`, `lavender`). The long-form look is about half dark navy/indigo with
@@ -141,7 +141,11 @@ that circle (the content of a `magnifier`).
 | `polyp` | colony of `count` stalks standing on `pos`; `buds` (`[from, to]`, grows baby jellyfish), `buds_at`, `buds_duration`, `bud_color` |
 | `fish` | `size` (length), `color`, `mood`, `rim`, `mouth` (0-1 open jaw); swims right, use `to` to cross the frame |
 | `astronaut` | round-helmet explorer, head and shoulders; `size` (helmet width), `color` (suit), `mood`, `look`, `skin`, `visor`, `rim`, `back` (seen from behind), `lit` (light hits flood the visor and face) |
-| `bolt` | branching lightning from `pos` to `to`; grows over `grow` s (or exactly until the word `grow_until`; seconds = slow motion), `ease` (power), `grown` (share already drawn when the shot opens), `branches`, `width`, `halo` (air glow colour), `flicker`, `life` (fades this many s after landing), `seed` |
+| `bolt` | branching lightning from `pos` to `to`; grows over `grow` s (or exactly until the word `grow_until`; seconds = slow motion), `ease` (power), `grown` (share already drawn when the shot opens), `branches`, `width`, `halo` (air glow colour), `flicker`, `life` (fades this many s after landing), `seed`. `"style": "ribbon"` draws the long-form look instead: a thick flat ribbon with hard alternating kinks (`turns`, `swing`), a white core inside a cyan `edge`, crackling `sparks`; `path` (list of `[x, y]` screen points) pins every kink |
+| `glow_pool` | saturated pool of light whose edge breaks into stipple grain (magma, light behind clouds, bioluminescence); `size` (diameter), `color`, `strength`, `grain`, `lit` |
+| `puff_mass` | cauliflower mass of many small puffs filling a `shape` (`tower`, `mound`, `column`, `blob` or a list of `[x, y]` points in units of `size`): thunderheads, ash plumes, smoke, foliage; `color`, `rim`, `light` (direction the light comes from), `count`, `puff` (puff radius), `grow` (s to rise from the bottom up), `lit` (light hits glow inside it), `glow` |
+| `puff_band` | band of puffs from `pos` to `to` (cloud canyon walls, ridges, reefs, smoke trails); `size` (thickness), `color`, `inner` (lighter inner row), `dots` (bubbles on the lit edge, `false` for none), `side` (which side faces the open space) |
+| `vortex` | well seen at an angle (whirlpool, storm eye, crater, accretion disc): dark `rim`, glowing bowl, bright `core`, dashed arcs orbiting at `spin` turns/s; `tilt`, `rings` |
 | `storm_clouds` | cumulus mass of merged puffs, `size` wide and `size * aspect` tall; `color`, `rim` (lit tops), `glow` (light inside), `lit` (light hits flash it brighter), `count`, `seed` |
 | `burst` | blast seen at an angle: bright `core`, glowing well and `rings` pulsing out (`pulse`/s), `tilt` |
 | `glider` | small flapping sky creature (good in a `crowd` drifting across a wide shot) |
@@ -169,6 +173,26 @@ second); about 60% of the frame moves at some point and the camera holds in abou
 crowd, drift or sway besides the hero, keep drifts slow, and do not make every star and speck twinkle. Shading is hue-shifted: `darker` turns toward blue-violet and `lighter` toward warm yellow, so every colour
 gets a 4-5 tone ramp instead of one flat tone. After rendering, the script is checked against the measured hook
 length, sentence length and pace, and any mismatch is printed.
+
+### Long-form look (16:9)
+
+Set `"format": "landscape"` at the top of a spec to render 1920x1080 frames, like the long-form films, instead of a
+vertical Short. Rules measured in shot-for-shot studies of their long-form videos (details in
+`shorts/flat/reference/scene_studies.json`); apply each where the moment needs it, not everywhere:
+
+- **Fill the frame on close-ups.** A reaction close-up has the head running off the top edge and the face about a
+  quarter of the frame wide; a small face reads as a different, calmer shot.
+- **Light is saturated and textured.** Coloured light comes in pools (`glow_pool`) whose soft edge breaks into
+  stipple; grain lives inside the light, not over flat areas. Use a faint shot `grain` at most.
+- **Energy is thick and angular.** Lightning, beams and cracks are flat ribbons with hard kinks (`bolt` with
+  `"style": "ribbon"`); their halos stay small and faint so the shape stays crisp.
+- **Masses are built from many small puffs.** Clouds, plumes and smoke are dense cauliflower shapes (`puff_mass`)
+  lit from one side, not a row of big circles. Canyon walls and ridges are bands of two puff rows with a lit edge
+  (`puff_band`).
+- **Depth comes from a dark rim around a bright centre.** A well, eye or crater gets a near-black surround and a
+  lit lip so the bright core reads as far away (`vortex`).
+- **Silence before an impact.** Drop the music to nothing for about 0.5-1 s before the hit, then land the flash,
+  sound, camera push and the character's reaction on the same frame (`duck`, `flash`, `camera_beats`, `lit`).
 
 ### Choreography: changes on words, camera accents and sound effects
 
