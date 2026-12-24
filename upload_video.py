@@ -86,7 +86,7 @@ def clean_tags(tags: list[str]) -> list[str]:
 
 def add_shorts_hashtag(title: str, description: str) -> str:
     """Append #Shorts to the description unless it or the title has it, within YouTube's size limit."""
-    pattern = rf"{SHORTS_HASHTAG}\b"
+    pattern = rf"(?<!\S){SHORTS_HASHTAG}\b"
     kept = description.encode()[:MAX_DESCRIPTION_BYTES].decode(errors="ignore")
     if re.search(pattern, f"{title}\n{kept}", re.IGNORECASE):
         return kept

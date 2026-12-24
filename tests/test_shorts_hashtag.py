@@ -55,6 +55,11 @@ def run_pipeline(monkeypatch, video, *args, client=None):
         (["--title", "My comet", "--description", "My words #shorts"], "My words #shorts"),
         (["--title", "My comet #Shorts", "--description", "My words"], "My words"),
         (["--title", "My comet", "--description", "My #shortstory"], "My #shortstory\n\n#Shorts"),
+        (
+            ["--title", "My comet", "--description", "https://example.com/page#Shorts"],
+            "https://example.com/page#Shorts\n\n#Shorts",
+        ),
+        (["--title", "My comet", "--description", "#Shorts first"], "#Shorts first"),
     ],
 )
 def test_vertical_upload_with_manual_metadata(monkeypatch, youtube, video, args, expected):
