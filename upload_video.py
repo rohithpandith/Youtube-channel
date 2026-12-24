@@ -122,12 +122,15 @@ def upload_video(
     category: str = "22",
     privacy: str = "private",
     made_for_kids: bool = False,
+    *,
+    youtube=None,
 ) -> str:
     """Upload `file` to YouTube and return the new video ID."""
     if not os.path.exists(file):
         sys.exit(f"Video file not found: {file}")
 
-    youtube = get_youtube_service()
+    if youtube is None:
+        youtube = get_youtube_service()
     body = {
         "snippet": {
             "title": clean_text(title)[:100],

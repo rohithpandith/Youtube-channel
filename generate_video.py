@@ -68,13 +68,21 @@ def generate_video(
     )
 
     start = time.monotonic()
+    deadline = start + timeout
+
+    def check_deadline() -> float:
+        now = time.monotonic()
+        if now >= deadline:
+            sys.exit(f"Timed out after {int(now - start)}s waiting for {operation.name}.")
+        return now
+
     while not operation.done:
-        elapsed = time.monotonic() - start
-        if elapsed > timeout:
-            sys.exit(f"Timed out after {int(elapsed)}s waiting for {operation.name}.")
+        elapsed = check_deadline() - start
         print(f"  generating... {int(elapsed)}s elapsed", flush=True)
-        time.sleep(poll_interval)
+        time.sleep(min(poll_interval, deadline - check_deadline()))
+        check_deadline()
         operation = client.operations.get(operation)
+        check_deadline()
 
     if operation.error:
         sys.exit(f"Video generation failed: {operation.error}")
