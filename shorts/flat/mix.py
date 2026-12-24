@@ -22,14 +22,16 @@ def rms_db(x: np.ndarray) -> float:
 
 
 def mix(voice: np.ndarray, music: np.ndarray | None = None, under_db: float = MUSIC_UNDER_VOICE_DB,
-        effects: np.ndarray | None = None, sfx_under_db: float = SFX_UNDER_VOICE_DB) -> np.ndarray:
+        effects: np.ndarray | None = None, sfx_under_db: float = SFX_UNDER_VOICE_DB,
+        duck: np.ndarray | None = None) -> np.ndarray:
     """Music bed `under_db` below the voice; an effect at gain 0 dB (sfx.sound, RMS 0.25 while sounding) plays
-    `sfx_under_db` below the voice, so per-effect gains stay absolute."""
+    `sfx_under_db` below the voice, so per-effect gains stay absolute. `duck` (per-sample music gain) applies after
+    the bed is levelled, so ducking never raises the music between cues."""
     out = voice.copy()
     if music is not None and len(music):
         n = min(len(out), len(music))
         gain = 10 ** ((rms_db(voice) - under_db - rms_db(music[:n])) / 20)
-        out[:n] += music[:n] * gain
+        out[:n] += music[:n] * gain * (duck[:n, None] if duck is not None else 1.0)
     if effects is not None and np.abs(effects).max() > 0:
         n = min(len(out), len(effects))
         out[:n] += effects[:n] * 10 ** ((rms_db(voice) - sfx_under_db) / 20) / 0.25

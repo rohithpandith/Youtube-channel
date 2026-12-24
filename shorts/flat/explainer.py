@@ -552,9 +552,8 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
         i = int(start * RATE)
         voice_track[i:i + len(samples)] += samples[: total - i]
     pad = ambient_pad(total / RATE, swells)[:total] if music and spec.get("music", True) else None
-    if pad is not None and ducks:
-        pad = pad * mix.duck_envelope(ducks, total)[:, None]
+    duck = mix.duck_envelope(ducks, len(pad)) if pad is not None and ducks else None
     effects = sfx.track(sounds, total) if sounds else None
     timeline.sounds = sorted(sounds)
     return timeline, mix.normalize(mix.mix(voice_track, pad, spec.get("music_under_db", mix.MUSIC_UNDER_VOICE_DB),
-                                           effects, spec.get("sfx_under_db", mix.SFX_UNDER_VOICE_DB)))
+                                           effects, spec.get("sfx_under_db", mix.SFX_UNDER_VOICE_DB), duck))
