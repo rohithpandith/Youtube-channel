@@ -13,6 +13,7 @@ from .star_tour import GROUP_COLORS, SUN_RADIUS_KPC, galaxy
 
 SUN_COLOR = "#ffd27a"
 Z = np.array([0.0, 0.0, 1.0])
+BACKGROUND_SCROLL_SPEED = 20
 
 
 def _unit(v):
@@ -68,7 +69,8 @@ class JourneyView(View):
 
     def setup(self, ctx):
         super().setup(ctx)
-        self.background = starfield_image(ctx, self.seed, count=1400)
+        self.background_margin = math.ceil(self.duration * BACKGROUND_SCROLL_SPEED / 2)
+        self.background = starfield_image(ctx, self.seed, count=1400, margin=self.background_margin)
 
     def theta(self, tau):
         return self.theta0 + self.omega * np.asarray(tau, dtype=np.float64)
@@ -111,7 +113,9 @@ class JourneyView(View):
 
     def draw(self, canvas, t):
         cam, uz, motion = self.camera(t)
-        draw_background(canvas, self.ctx, self.background, dy=t * 20, alpha=0.35 + 0.65 * uz)
+        drift = (t - self.duration / 2) * BACKGROUND_SCROLL_SPEED
+        draw_background(canvas, self.ctx, self.background, dy=drift, alpha=0.35 + 0.65 * uz,
+                        margin=self.background_margin)
 
         layer = ParticleLayer(self.ctx)
         rot = self.omega * t + self.offset
