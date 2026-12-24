@@ -58,7 +58,7 @@ def make_short(spec_path: str, output: str | None = None, preview: bool = False,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--spec", required=True, help="Path to a JSON spec, e.g. specs/milky_way_tour.json.")
+    parser.add_argument("--spec", required=True, help="Path to a JSON spec, e.g. specs/my_video.json.")
     parser.add_argument("--output", help="Output MP4 path (default: output/<spec name>.mp4).")
     parser.add_argument("--preview", action="store_true", help="Fast half-resolution render to check the result.")
     parser.add_argument("--still", type=float, metavar="SECONDS", help="Only render one PNG frame at this time.")

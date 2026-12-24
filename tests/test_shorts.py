@@ -14,16 +14,35 @@ from shorts.draw import HEIGHT, WIDTH, draw_background  # noqa: E402
 from shorts.render import RenderContext, Timeline, View, render  # noqa: E402
 from shorts.scenes import solar_motion  # noqa: E402
 
-SPECS = sorted((ROOT / "specs").glob("*.json"))
+PLANETS = [
+    {"name": "Inner", "speed_kms": 40, "period_years": 0.5, "orbit": 0.3, "size": 0.8, "color": "#a9a29b"},
+    {"name": "Outer", "speed_kms": 20, "period_years": 3.0, "orbit": 0.6, "size": 1.5, "color": "#3d7bd9"},
+]
+SPECS = {
+    "star_tour": {"systems": [{"name": "Star", "caption": "A star with one planet", "color": "#ffd27a", "distance_ly": 4,
+                               "stars": [{"color": "#ffd27a", "size": 1.2}],
+                               "planets": [{"orbit": 0.4, "size": 1.0, "color": "#3d7bd9"}]}]},
+    "size_comparison": {"objects": [{"name": "Small", "diameter_km": 3000, "color": "#b9b7b2"},
+                                    {"name": "Big", "diameter_km": 140000, "color": "#c9a27a"}]},
+    "solar_motion": {"planets": PLANETS},
+    "solar_vortex": {"planets": PLANETS,
+                     "camera": [{"t": 0, "distance": 34, "azimuth": -35, "elevation": 14, "roll": 0, "fov": 50},
+                                {"t": 30, "distance": 44, "azimuth": 0, "elevation": 48, "roll": 0, "fov": 48}]},
+}
 
 
-@pytest.mark.parametrize("spec_path", SPECS, ids=lambda p: p.stem)
+@pytest.fixture(params=sorted(SPECS))
+def spec_path(request, tmp_path):
+    path = tmp_path / f"{request.param}.json"
+    path.write_text(json.dumps({"template": request.param, **SPECS[request.param]}))
+    return path
+
+
 def test_spec_builds_timeline(spec_path):
     timeline = build_timeline(load_spec(str(spec_path)))
-    assert 15 < timeline.duration < 60
+    assert 5 < timeline.duration < 60
 
 
-@pytest.mark.parametrize("spec_path", SPECS, ids=lambda p: p.stem)
 def test_still_frame(spec_path, tmp_path):
     out = make_short(str(spec_path), str(tmp_path / "frame.png"), preview=True, still=5)
     assert Path(out).stat().st_size > 10_000
@@ -42,8 +61,10 @@ def test_crossfade_keeps_identical_opaque_scenes_white(time, tmp_path):
     assert (skia.Image.open(str(out)).toarray() == 255).all()
 
 
-def test_solar_motion_background_covers_frame(monkeypatch):
-    spec = load_spec(str(ROOT / "specs" / "solar_motion.json"))
+def test_solar_motion_background_covers_frame(monkeypatch, tmp_path):
+    path = tmp_path / "solar_motion.json"
+    path.write_text(json.dumps({"template": "solar_motion", "planets": PLANETS, "seconds": 44, "zoom_s": [6.0, 15.0]}))
+    spec = load_spec(str(path))
     (view,) = build_timeline(spec).views
     ctx = RenderContext(0.5, WIDTH // 2, HEIGHT // 2, 24)
     view.setup(ctx)

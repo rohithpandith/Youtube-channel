@@ -6,3 +6,4 @@ python-dotenv
 skia-python
 numpy
 imageio-ffmpeg
+edge-tts

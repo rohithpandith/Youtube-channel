@@ -55,10 +55,10 @@ class Timeline:
         view, local = self.views[i], t - self.starts[i]
         remaining = view.duration - local
         half = self.transition / 2
-        if i + 1 < len(self.views) and remaining < half:
+        if i + 1 < len(self.views) and remaining < half and not getattr(self.views[i + 1], "hard_cut", False):
             p = ease((half - remaining) / self.transition)
             self._crossfade(canvas, view, local, self.views[i + 1], 0.0, p)
-        elif i > 0 and local < half:
+        elif i > 0 and local < half and not getattr(view, "hard_cut", False):
             p = ease((half + local) / self.transition)
             previous = self.views[i - 1]
             self._crossfade(canvas, previous, previous.duration, view, local, p)
