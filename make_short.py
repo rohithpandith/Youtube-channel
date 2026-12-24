@@ -77,12 +77,9 @@ def main() -> None:
     from upload_video import upload_video
 
     meta = load_spec(args.spec).get("youtube", {})
-    description = meta.get("description", "")
-    if "#shorts" not in description.lower():
-        description = f"{description}\n\n#Shorts".strip()
     upload_video(file=str(video), title=args.title or meta.get("title") or Path(args.spec).stem,
-                 description=description, tags=meta.get("tags", []), category=meta.get("category", "28"),
-                 privacy=args.privacy)
+                 description=meta.get("description", ""), tags=meta.get("tags", []),
+                 category=meta.get("category", "28"), privacy=args.privacy, shorts=True)
 
 
 if __name__ == "__main__":
