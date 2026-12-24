@@ -71,8 +71,8 @@ def main():
                             "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart", a.output],
                            stdin=subprocess.PIPE)
     cache = {}
-    for i, path in enumerate(frames):
-        t = i / FPS
+    for path in frames:
+        t = (int(path.stem) - 1) / FPS  # Blender names frames by number; frame 1 is t = 0
         img = Image.open(path).convert("RGBA").resize((W, H), Image.LANCZOS)
         for start, end, text, accent, small in CAPTIONS:
             if start <= t < end:
