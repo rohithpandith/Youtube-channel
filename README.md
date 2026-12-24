@@ -141,6 +141,7 @@ that circle (the content of a `magnifier`).
 | `polyp` | colony of `count` stalks standing on `pos`; `buds` (`[from, to]`, grows baby jellyfish), `buds_at`, `buds_duration`, `bud_color` |
 | `fish` | `size` (length), `color`, `mood`, `rim`, `mouth` (0-1 open jaw); swims right, use `to` to cross the frame |
 | `dog` | curly-tailed dog facing right; `size` (body length), `color`, `coat` (pale muzzle/chest), `pose` (`sit`, `walk`, `jump`), `wag` (tail wags/s, 0 = still), `stride`, `mood`, `look`, `rim` |
+| `person` | detailed human (coat, shirt, trousers, shoes); `size` (height), `color` (coat), `shirt`, `pants`, `skin`, `hair`, `hair_style` (`short`, `bob`, `bun`, `bald`), `hat`, `glasses`, `mustache`, `walk` (steps/s), `arm` (`down`, `wave`, `hug`), `mood`, `look`, `rim` |
 | `train` | side-view train, nose at `pos`, cars trailing left; `size` (one car), `cars`, `color`, `band`, `lights`, `light` (0-1 window glow); use `to` + `move_at` to pull in |
 | `skyline` | row of low buildings standing on `pos`, `size` wide; `count`, `height`, `color`, `windows`, `light` (share of lit windows); stack two with `depth` for parallax |
 | `lamp` | street lamp `size` tall; `color` (light), `post`, `strength`, `lit` hits |

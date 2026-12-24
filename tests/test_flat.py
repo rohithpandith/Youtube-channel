@@ -379,7 +379,10 @@ def test_dog_train_skyline_lamp_and_weather_render(tmp_path):
             {"type": "train", "pos": [1.5, 0.85], "to": [0.9, 0.85], "move_at": "pulled", "cars": 2},
             {"type": "dog", "pos": [0.5, 0.85], "pose": "walk", "beats": [{"at": "jumped", "mood": "happy"}]},
             {"type": "dog", "pos": [0.6, 0.85], "pose": "jump", "wag": 0},
-            {"type": "character", "pos": [0.2, 0.85], "hat": "#2a2238"}]}]}]}
+            {"type": "character", "pos": [0.2, 0.85], "hat": "#2a2238"},
+            {"type": "person", "pos": [0.4, 0.85], "hat": "#2a2238", "glasses": True, "mustache": True, "walk": 1.2},
+            {"type": "person", "pos": [0.7, 0.85], "hair_style": "bob", "arm": "wave", "rim": "#ffd27a",
+             "beats": [{"at": "dog", "mood": "surprised"}]}]}]}]}
     timeline, _ = explainer.build(spec, tmp_path, tts=fake_tts, music=False)
     canvas = skia.Surface(320, 180).getCanvas()
     for t in (0.0, 0.6, 1.5):

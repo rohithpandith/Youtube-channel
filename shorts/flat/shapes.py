@@ -1754,3 +1754,112 @@ def weather(canvas, width, height, t=0.0, kind="rain", count: int = 80, color=No
                 canvas.drawCircle(px, py, r, paint(color or "#f4f7ff", 0.5 + 0.4 * fz))
             else:
                 canvas.drawPath(_oval(px, py, r * 2.4, r * 1.4, (t * 90 + i * 40) % 360), paint(color or "#ffb3c8", 0.6 + 0.3 * fz))
+
+
+def person(canvas, x, y, size, color="#3d4a7a", t=0.0, mood="happy", seed=0.0, skin="#f2b48a", hair="#2a1a2e",
+           hair_style="short", pants="#2a2340", hat=None, glasses=False, mustache=False, walk: float = 0.0,
+           arm="down", look=(0.0, 0.0), rim=None, shirt="#f4ead8"):
+    """Original big-headed human standing on (x, y) (feet), `size` tall, facing the viewer. `color` is the coat;
+    `hair_style`: short, bob, bun, bald; optional `hat` (colour of a brimmed hat), `glasses`, `mustache`. `walk` is
+    strides per second (legs and arms swing, body bobs); `arm`: down, wave, hug (both arms open)."""
+    H = size
+    ph = 2 * math.pi * t * walk + seed
+    swing = math.sin(ph) if walk else 0.0
+    bob = -abs(math.sin(ph)) * H * 0.015 if walk else math.sin(t * 1.7 + seed) * H * 0.004
+    canvas.save()
+    canvas.translate(x, y + bob)
+    shoe = darker(pants, 0.35)
+    for side in (-1, 1):  # legs swing from the hip
+        canvas.save()
+        canvas.translate(side * H * 0.07, -H * 0.31)
+        canvas.rotate(side * swing * 14)
+        canvas.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-H * 0.05, 0, H * 0.1, H * 0.29), H * 0.04, H * 0.04),
+                         paint(pants if side < 0 else darker(pants, 0.12)))
+        canvas.drawPath(_oval(side * H * 0.015, H * 0.295, H * 0.13, H * 0.06), paint(shoe))
+        canvas.restore()
+    coat = skia.Path()
+    coat.moveTo(-H * 0.16, -H * 0.68)
+    coat.cubicTo(-H * 0.2, -H * 0.66, -H * 0.22, -H * 0.5, -H * 0.23, -H * 0.3)
+    coat.quadTo(-H * 0.23, -H * 0.25, -H * 0.18, -H * 0.25)
+    coat.lineTo(H * 0.18, -H * 0.25)
+    coat.quadTo(H * 0.23, -H * 0.25, H * 0.23, -H * 0.3)
+    coat.cubicTo(H * 0.22, -H * 0.5, H * 0.2, -H * 0.66, H * 0.16, -H * 0.68)
+    coat.close()
+
+    def draw_arm(side, up):
+        canvas.save()
+        canvas.translate(side * H * 0.19, -H * 0.64)
+        if up == "wave":
+            canvas.rotate(-side * (150 + 12 * math.sin(t * 9)))
+        elif up == "hug":
+            canvas.rotate(-side * (60 + 6 * math.sin(t * 3)))
+        else:
+            canvas.rotate(side * swing * 16 - side * 10)
+        canvas.drawLine(0, 0, 0, H * 0.27, paint(darker(color, 0.08), stroke=H * 0.085))
+        canvas.drawCircle(0, H * 0.3, H * 0.04, paint(skin))
+        canvas.restore()
+    draw_arm(-1, arm if arm in ("hug",) else "down")
+    shade(canvas, coat, color, amount=0.26)
+    canvas.save()
+    canvas.clipPath(coat, doAntiAlias=True)
+    lapel = skia.Path()
+    lapel.moveTo(-H * 0.07, -H * 0.69)
+    lapel.lineTo(0, -H * 0.52)
+    lapel.lineTo(H * 0.07, -H * 0.69)
+    lapel.close()
+    canvas.drawPath(lapel, paint(shirt))
+    canvas.drawLine(0, -H * 0.52, 0, -H * 0.25, paint(darker(color, 0.2), stroke=H * 0.006))
+    for by in (-0.46, -0.37):
+        canvas.drawCircle(H * 0.025, H * by, H * 0.008, paint(darker(color, 0.35)))
+    if rim:
+        rim_light(canvas, coat, rim, H * 0.012)
+    canvas.restore()
+    draw_arm(1, arm)
+    canvas.drawRect(skia.Rect.MakeXYWH(-H * 0.035, -H * 0.73, H * 0.07, H * 0.06), paint(darker(skin, 0.12)))
+    hx, hy, r = 0.0, -H * 0.86, H * 0.15
+    tilt = 3 * math.sin(t * 0.8 + seed)
+    canvas.save()
+    canvas.translate(hx, hy)
+    canvas.rotate(tilt)
+    if hair_style == "bob":
+        canvas.drawPath(_oval(0, r * 0.15, r * 2.35, r * 2.2), paint(darker(hair, 0.1)))
+    if hair_style == "bun":
+        canvas.drawCircle(0, -r * 1.05, r * 0.4, paint(hair))
+    for side in (-1, 1):
+        canvas.drawCircle(side * r * 0.97, r * 0.1, r * 0.2, paint(darker(skin, 0.08)))
+    head = _oval(0, 0, r * 2, r * 2.05)
+    shade(canvas, head, skin, amount=0.16)
+    if hair_style != "bald":
+        cap = skia.Path()
+        cap.addArc(skia.Rect.MakeXYWH(-r * 1.04, -r * 1.06, r * 2.08, r * 2.1), 180, 180)
+        cap.quadTo(r * 0.6, -r * 0.55, -r * 0.1, -r * 0.5)
+        cap.quadTo(-r * 0.75, -r * 0.4, -r * 1.04, 0)
+        cap.close()
+        shade(canvas, cap, hair, amount=0.25)
+        canvas.drawArc(skia.Rect.MakeXYWH(-r * 0.7, -r * 0.95, r * 0.8, r * 0.5), 200, 70, False,
+                       paint(lighter(hair, 0.35), 0.6, stroke=r * 0.06))
+    if rim:
+        canvas.save()
+        canvas.clipPath(head, doAntiAlias=True)
+        rim_light(canvas, head, rim, r * 0.08)
+        canvas.restore()
+    face(canvas, 0, r * 0.15, r * 1.5, mood, t, look, seed, mouth=not mustache)
+    if mustache:
+        m = skia.Path()
+        m.moveTo(-r * 0.32, r * 0.5)
+        m.quadTo(0, r * 0.28, r * 0.32, r * 0.5)
+        m.quadTo(0, r * 0.42, -r * 0.32, r * 0.5)
+        canvas.drawPath(m, paint(hair))
+        canvas.drawPath(m, paint(hair, stroke=r * 0.08))
+    if glasses:
+        for side in (-1, 1):
+            canvas.drawCircle(side * r * 0.36, r * 0.08, r * 0.27, paint("#1b1235", 0.85, stroke=r * 0.05))
+        canvas.drawLine(-r * 0.1, r * 0.06, r * 0.1, r * 0.06, paint("#1b1235", 0.85, stroke=r * 0.05))
+    if hat:
+        canvas.drawPath(_oval(0, -r * 0.62, r * 2.7, r * 0.42), paint(darker(hat, 0.12)))
+        crown = skia.Path()
+        crown.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-r * 0.78, -r * 1.42, r * 1.56, r * 0.85), r * 0.3, r * 0.3))
+        shade(canvas, crown, hat, amount=0.22)
+        canvas.drawRect(skia.Rect.MakeXYWH(-r * 0.78, -r * 0.82, r * 1.56, r * 0.16), paint(lighter(hat, 0.3), 0.85))
+    canvas.restore()
+    canvas.restore()

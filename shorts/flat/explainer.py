@@ -342,6 +342,13 @@ def draw_element(canvas, e: dict, t: float):
     elif kind == "vortex":
         shapes.vortex(canvas, 0, 0, size, tint("#7e4cf0"), t, style.color(e.get("core"), "#ffffff"),
                       style.color(e.get("rim"), "#14003b"), e.get("spin", 0.35), e.get("tilt", 0.72), e.get("rings", 7))
+    elif kind == "person":
+        shapes.person(canvas, 0, 0, size, tint("#3d4a7a"), t, e.get("mood", "happy"), e.get("seed", 0),
+                      style.color(e.get("skin"), "#f2b48a"), style.color(e.get("hair"), "#2a1a2e"), e.get("hair_style", "short"),
+                      style.color(e.get("pants"), "#2a2340"), style.color(e["hat"]) if e.get("hat") else None,
+                      e.get("glasses", False), e.get("mustache", False), e.get("walk", 0.0), e.get("arm", "down"),
+                      tuple(e.get("look", (0, 0))), style.color(e.get("rim")) if e.get("rim") else None,
+                      style.color(e.get("shirt"), "#f4ead8"))
     elif kind == "dog":
         shapes.dog(canvas, 0, 0, size, tint("#e3a25a"), t, e.get("mood", "happy"), e.get("seed", 0), e.get("pose", "sit"),
                    e.get("wag", 1.0), tuple(e.get("look", (0.4, 0))), style.color(e.get("coat"), "#fff4e2"),
@@ -371,7 +378,7 @@ def draw_element(canvas, e: dict, t: float):
 
 
 PROPS = ("astronaut", "bolt", "storm_clouds", "glow_pool", "puff_mass", "puff_band", "vortex", "burst", "glider", "shafts", "flash", "readout", "glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
-         "leaf", "cracked_ground", "jellyfish", "polyp", "fish", "dog", "train", "skyline", "lamp")
+         "leaf", "cracked_ground", "jellyfish", "polyp", "fish", "dog", "train", "skyline", "lamp", "person")
 
 
 def fixed(e: dict) -> bool:
