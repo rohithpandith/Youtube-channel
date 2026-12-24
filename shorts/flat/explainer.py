@@ -388,7 +388,7 @@ def draw_element(canvas, e: dict, t: float):
         canvas.translate(-size / 2, -h / 2)
         canvas.clipRect(skia.Rect.MakeWH(size, h))
         refkit.city_street(canvas, size, h, t, e.get("seed", 7), e.get("night", 1.0), e.get("cam_h", 95.0),
-                           e.get("horizon", 0.24), drift=e.get("drift", 0.0), lit=e.get("lit_windows", 0.05))
+                           e.get("horizon", 0.24), drift=e.get("push", 0.0), lit=e.get("lit_windows", 0.05))
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
