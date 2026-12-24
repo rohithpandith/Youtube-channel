@@ -5,6 +5,7 @@ import argparse
 import http.client
 import os
 import random
+import re
 import sys
 import time
 
@@ -24,6 +25,8 @@ CHUNK_SIZE = 8 * 1024 * 1024
 MAX_RETRIES = 10
 RETRIABLE_STATUS_CODES = {500, 502, 503, 504}
 MAX_TAGS_CHARS = 500
+MAX_DESCRIPTION_BYTES = 5000
+SHORTS_HASHTAG = "#Shorts"
 RETRIABLE_EXCEPTIONS = (
     httplib2.HttpLib2Error,
     IOError,
@@ -81,6 +84,17 @@ def clean_tags(tags: list[str]) -> list[str]:
     return cleaned
 
 
+def add_shorts_hashtag(title: str, description: str) -> str:
+    """Append #Shorts to the description unless it or the title has it, within YouTube's size limit."""
+    pattern = rf"{SHORTS_HASHTAG}\b"
+    kept = description.encode()[:MAX_DESCRIPTION_BYTES].decode(errors="ignore")
+    if re.search(pattern, f"{title}\n{kept}", re.IGNORECASE):
+        return kept
+    suffix = f"\n\n{SHORTS_HASHTAG}"
+    kept = description.encode()[: MAX_DESCRIPTION_BYTES - len(suffix)].decode(errors="ignore")
+    return f"{kept}{suffix}".lstrip()
+
+
 def get_youtube_service():
     return build("youtube", "v3", credentials=get_credentials())
 
@@ -123,6 +137,7 @@ def upload_video(
     privacy: str = "private",
     made_for_kids: bool = False,
     *,
+    shorts: bool = False,
     youtube=None,
 ) -> str:
     """Upload `file` to YouTube and return the new video ID."""
@@ -131,10 +146,14 @@ def upload_video(
 
     if youtube is None:
         youtube = get_youtube_service()
+    title = clean_text(title)[:100]
+    description = clean_text(description)
+    if shorts:
+        description = add_shorts_hashtag(title, description)
     body = {
         "snippet": {
-            "title": clean_text(title)[:100],
-            "description": clean_text(description)[:5000],
+            "title": title,
+            "description": description[:5000],
             "tags": clean_tags(tags or []),
             "categoryId": category,
         },
