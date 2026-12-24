@@ -354,7 +354,7 @@ def draw_element(canvas, e: dict, t: float):
                        style.color(e.get("windows"), "#ffd27a"), e.get("light", 0.6), e.get("height", 0.35))
     elif kind == "lamp":
         shapes.lamp(canvas, 0, 0, size, tint("#ffd27a"), t, style.color(e.get("post"), "#1d1433"),
-                    min(1.0, e.get("strength", 1.0) + (light_level(e, t) if e.get("lit") else 0.0)))
+                    min(1.0, e.get("strength", 0.6 if e.get("lit") else 1.0) + (light_level(e, t) if e.get("lit") else 0.0)))
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
