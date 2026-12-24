@@ -25,7 +25,7 @@ Return JSON with:
 """
 
 
-def generate_metadata(client, prompt: str, model: str, shorts: bool) -> dict:
+def generate_metadata(client, prompt: str, model: str) -> dict:
     schema = types.Schema(
         type=types.Type.OBJECT,
         properties={
@@ -42,10 +42,7 @@ def generate_metadata(client, prompt: str, model: str, shorts: bool) -> dict:
             response_mime_type="application/json", response_schema=schema
         ),
     )
-    metadata = json.loads(response.text)
-    if shorts and "#shorts" not in metadata["description"].lower():
-        metadata["description"] += "\n\n#Shorts"
-    return metadata
+    return json.loads(response.text)
 
 
 def main() -> None:
@@ -69,12 +66,11 @@ def main() -> None:
 
     client = get_client()
     youtube = None if args.skip_upload else get_youtube_service()
-    shorts = args.aspect_ratio == "9:16"
 
     title, description, tags = args.title, args.description, parse_tags(args.tags)
     if not args.skip_upload and (args.generate_metadata or not title):
         print(f"Generating title/description with {args.text_model} ...", flush=True)
-        metadata = generate_metadata(client, args.prompt, args.text_model, shorts)
+        metadata = generate_metadata(client, args.prompt, args.text_model)
         title = title or metadata["title"]
         description = description or metadata["description"]
         tags = tags or metadata["tags"]
@@ -94,6 +90,7 @@ def main() -> None:
         category=args.category,
         privacy=args.privacy,
         made_for_kids=args.made_for_kids,
+        shorts=args.aspect_ratio == "9:16",
         youtube=youtube,
     )
 
