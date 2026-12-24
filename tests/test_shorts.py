@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from make_short import build_timeline, load_spec, make_short  # noqa: E402
 from shorts.draw import HEIGHT, WIDTH, draw_background  # noqa: E402
-from shorts.render import RenderContext  # noqa: E402
+from shorts.render import RenderContext, Timeline, View, render  # noqa: E402
 from shorts.scenes import solar_motion  # noqa: E402
 
 SPECS = sorted((ROOT / "specs").glob("*.json"))
@@ -27,6 +27,19 @@ def test_spec_builds_timeline(spec_path):
 def test_still_frame(spec_path, tmp_path):
     out = make_short(str(spec_path), str(tmp_path / "frame.png"), preview=True, still=5)
     assert Path(out).stat().st_size > 10_000
+
+
+@pytest.mark.parametrize("time", [1.5, 1.8, 2.0, 2.2, 2.5])
+def test_crossfade_keeps_identical_opaque_scenes_white(time, tmp_path):
+    class White(View):
+        duration = 2.0
+
+        def draw(self, canvas, t):
+            canvas.clear(skia.ColorWHITE)
+
+    timeline = Timeline([White(), White()])
+    out = render(timeline, str(tmp_path / "frame.png"), scale=0.25, still=time)
+    assert (skia.Image.open(str(out)).toarray() == 255).all()
 
 
 def test_solar_motion_background_covers_frame(monkeypatch):
