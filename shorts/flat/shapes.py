@@ -1019,3 +1019,228 @@ def fish(canvas, x, y, size, color="#ff8a3d", t=0.0, mood="happy", seed=0.0, rim
     if mood:
         face(canvas, L * 0.26, -H * 0.12, H * 0.55, mood, t, (0.4, 0.0), seed, mouth=not m)
     canvas.restore()
+
+
+def astronaut(canvas, x, y, size, color="#5f8f86", t=0.0, mood="neutral", seed=0.0, look=(0.0, 0.0), back: bool = False,
+              flash: float = 0.0, flash_color="#e8fbff", skin="#c9785a", visor="#fff6c8", rim=None):
+    """Original round-helmet explorer, head-and-shoulders, centred on the helmet at (x, y); `size` is the helmet width.
+    Front view shows a face through the visor (mood, look, blinks); `back` shows the backpack side. `flash` 0 -> 1
+    floods the visor with light and reflects a jagged bolt on the glass (the impact beat)."""
+    r = size / 2
+    canvas.save()
+    canvas.translate(x, y)
+    suit = color
+    sh = skia.Path()  # shoulders
+    sh.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-r * 1.9, r * 0.55, r * 3.8, r * 2.2), r * 0.9, r * 0.9))
+    shade(canvas, sh, suit, amount=0.3)
+    for sx in (-1, 1):  # shoulder lamps
+        canvas.drawCircle(sx * r * 1.35, r * 1.05, r * 0.12, paint("#e9f25c"))
+        halo(canvas, sx * r * 1.35, r * 1.05, r * 0.14, "#e9f25c", 0.5 + 0.3 * flash, 1.8)
+    canvas.drawCircle(r * 0.7, r * 1.35, r * 0.13, paint(darker(suit, 0.25)))
+    ring = skia.Path()  # neck ring
+    ring.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-r * 0.85, r * 0.6, r * 1.7, r * 0.35), r * 0.17, r * 0.17))
+    shade(canvas, ring, darker(suit, 0.2), amount=0.25)
+    helm = skia.Path()
+    helm.addCircle(0, 0, r)
+    shade(canvas, helm, lighter(suit, 0.08), amount=0.3)
+    for sx in (-1, 1):  # side bolts
+        bolt = skia.Path()
+        bolt.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(sx * r * 0.98 - r * 0.11, -r * 0.25, r * 0.22, r * 0.5),
+                                            r * 0.08, r * 0.08))
+        shade(canvas, bolt, darker(suit, 0.15), amount=0.2)
+    if rim:
+        rim_light(canvas, helm, rim, r * 0.06)
+    if back:
+        pack = skia.Path()
+        pack.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-r * 0.75, r * 0.75, r * 1.5, r * 1.4), r * 0.25, r * 0.25))
+        shade(canvas, pack, darker(suit, 0.12), amount=0.25)
+        canvas.drawCircle(r * 0.35, r * 1.1, r * 0.08, paint("#ffb02e"))
+        canvas.drawPath(helm, paint(lighter(suit, 0.5), 0.5 + 0.3 * flash, stroke=r * 0.05))
+        canvas.restore()
+        return
+    vis = skia.Path()
+    vis.addOval(skia.Rect.MakeXYWH(-r * 0.68, -r * 0.72, r * 1.36, r * 1.42))
+    canvas.drawPath(vis, paint(visor))
+    canvas.save()
+    canvas.clipPath(vis, doAntiAlias=True)
+    canvas.drawPath(vis, paint(mix(visor, flash_color, flash), 1.0))
+    head = skia.Path()
+    head.addOval(skia.Rect.MakeXYWH(-r * 0.5 + look[0] * r * 0.06, -r * 0.48, r * 1.0, r * 1.16))
+    face_c = mix(skin, "#ffd9e0", 0.55 * flash)
+    shade(canvas, head, face_c, amount=0.22)
+    hair = skia.Path()
+    hair.addOval(skia.Rect.MakeXYWH(-r * 0.56, -r * 0.62, r * 1.12, r * 0.5))
+    canvas.drawPath(hair, paint(mix("#6fd6a8", flash_color, 0.4 * flash)))
+    canvas.drawCircle(-r * 0.24, r * 0.27, r * 0.07, paint("#ff6f8f", 0.35))
+    canvas.drawCircle(r * 0.24, r * 0.27, r * 0.07, paint("#ff6f8f", 0.35))
+    face(canvas, look[0] * r * 0.1, r * 0.12 + look[1] * r * 0.05, r * 0.82, mood, t, look, seed)
+    if flash > 0.01:  # light floods the glass, a bolt flickers across it
+        canvas.drawPath(vis, paint(flash_color, 0.35 * flash))
+        b = skia.Path()
+        b.moveTo(r * 0.05, -r * 0.7)
+        for px, py in ((r * 0.25, -r * 0.4), (r * 0.18, -r * 0.3), (r * 0.42, -r * 0.05), (r * 0.36, r * 0.02), (r * 0.62, r * 0.3)):
+            b.lineTo(px, py)
+        bp = paint("#ffffff", 0.6 * flash, stroke=r * 0.05)
+        bp.setStrokeJoin(skia.Paint.kMiter_Join)
+        bp.setImageFilter(skia.ImageFilters.Blur(r * 0.03, r * 0.03))
+        canvas.drawPath(b, bp)
+    canvas.restore()
+    gl = skia.Path()  # glass highlight
+    gl.addArc(skia.Rect.MakeXYWH(-r * 0.58, -r * 0.62, r * 1.16, r * 1.22), 200, 60)
+    hp = paint("#ffffff", 0.75, stroke=r * 0.09)
+    hp.setStrokeCap(skia.Paint.kRound_Cap)
+    canvas.drawPath(gl, hp)
+    canvas.drawPath(vis, paint(darker(suit, 0.35), stroke=r * 0.07))
+    canvas.restore()
+
+
+def _bolt_points(x0, y0, x1, y1, seed: float, depth: int = 6, rough: float = 0.22):
+    """Jagged polyline from (x0, y0) to (x1, y1) by midpoint displacement (deterministic per seed)."""
+    pts = [(x0, y0), (x1, y1)]
+    k = 0
+    for d in range(depth):
+        out = [pts[0]]
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            k += 1
+            n = math.sin(seed * 91.7 + k * 12.9898) * 43758.5453 % 1.0 - 0.5
+            L = math.hypot(bx - ax, by - ay)
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            nx, ny = -(by - ay) / (L + 1e-9), (bx - ax) / (L + 1e-9)
+            out += [(mx + nx * n * L * rough * 2, my + ny * n * L * rough * 2), (bx, by)]
+        pts = out
+    return pts
+
+
+def bolt(canvas, x0, y0, x1, y1, color="#e8fbff", width=14.0, progress=1.0, t=0.0, seed=0, branches: int = 4,
+         halo_color="#2ee6c0", flicker: float = 0.25):
+    """Branching lightning bolt growing from (x0, y0) toward (x1, y1) as `progress` goes 0 -> 1 (slow motion when it
+    grows over seconds). Branches fork off as the tip passes them; a soft halo of `halo_color` lights the air."""
+    if progress <= 0:
+        return
+    pts = _bolt_points(x0, y0, x1, y1, seed, 6, 0.12)
+    n = max(2, int(len(pts) * min(progress, 1.0)))
+    live = pts[:n]
+    tip = live[-1]
+    fl = 1 - flicker * (0.5 + 0.5 * math.sin(t * 37 + seed * 3)) * (0.5 + 0.5 * math.sin(t * 23))
+    L = math.hypot(x1 - x0, y1 - y0)
+    for i in range(0, n, max(1, n // 6)):
+        halo(canvas, live[i][0], live[i][1], L * 0.09, halo_color, 0.16 * fl, 2.4)
+    if progress < 1:
+        halo(canvas, tip[0], tip[1], L * 0.018, "#ffffff", 0.3 * fl, 2.0)
+    paths = []
+    main = skia.Path()
+    main.moveTo(*live[0])
+    for p in live[1:]:
+        main.lineTo(*p)
+    paths.append((main, width))
+    for b in range(branches):
+        f = 0.2 + 0.6 * ((math.sin(seed * 7 + b * 3.3) * 999) % 1.0)
+        i = int(len(pts) * f)
+        if i >= n - 1:
+            continue
+        bx, by = pts[i]
+        ang = math.atan2(y1 - y0, x1 - x0) + (0.7 if b % 2 else -0.7) * (0.7 + 0.5 * ((b * 0.37 + seed) % 1))
+        bl = L * (0.18 + 0.15 * ((b * 0.61 + seed) % 1))
+        grow = min(1.0, (n - i) / (len(pts) * 0.25))
+        bp = _bolt_points(bx, by, bx + math.cos(ang) * bl, by + math.sin(ang) * bl, seed + b + 1, 4, 0.18)
+        bp = bp[:max(2, int(len(bp) * grow))]
+        path = skia.Path()
+        path.moveTo(*bp[0])
+        for p in bp[1:]:
+            path.lineTo(*p)
+        paths.append((path, width * 0.4))
+    for path, w in paths:
+        glow = paint(halo_color, 0.55 * fl, stroke=w * 3.2)
+        glow.setImageFilter(skia.ImageFilters.Blur(w * 1.2, w * 1.2))
+        canvas.drawPath(path, glow)
+    for path, w in paths:
+        core = paint(color, fl, stroke=w)
+        core.setStrokeJoin(skia.Paint.kMiter_Join)
+        core.setStrokeCap(skia.Paint.kRound_Cap)
+        canvas.drawPath(path, core)
+        canvas.drawPath(path, paint("#ffffff", fl, stroke=w * 0.4))
+
+
+def storm_clouds(canvas, x, y, size, color="#340c73", t=0.0, seed=0, count: int = 14, rim="#5f33c4", glow=None,
+                 aspect: float = 0.45):
+    """A cumulus bank `size` wide and about `size * aspect` tall centred on (x, y): a soft rounded base topped by
+    domed puffs (bigger in the middle), darker underneath, with a thin lit rim on the puff tops; puffs breathe
+    slowly. `glow` lights the bank from inside (lightning in the cloud)."""
+    w, h = size, size * aspect
+    rnd = lambda i, k: (math.sin((i + 1) * k * 12.9898 + seed * 7.1) * 43758.5453) % 1.0
+    base = skia.Path()
+    base.addRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x - w / 2, y - h * 0.1, w, h * 0.6), h * 0.3, h * 0.3))
+    mass, puffs = base, []
+    for i in range(count):
+        u = (i + 0.5 * rnd(i, 1)) / count
+        dome = math.sin(math.pi * u) ** 0.7
+        br = h * (0.22 + 0.3 * dome) * (0.75 + 0.5 * rnd(i, 2)) * (1 + 0.025 * math.sin(t * 0.7 + i * 1.7))
+        bx = x - w / 2 + u * w
+        by = y - h * 0.1 - dome * h * 0.25 + br * 0.35 + (rnd(i, 3) - 0.5) * h * 0.15
+        puffs.append((bx, by, br))
+        c = skia.Path()
+        c.addCircle(bx, by, br)
+        mass = skia.Op(mass, c, skia.PathOp.kUnion_PathOp) or mass
+    top, bottom = y - h * 0.75, y + h * 0.5
+    canvas.drawPath(mass, linear_paint(lighter(color, 0.1), darker(color, 0.45), top, bottom))
+    canvas.save()
+    canvas.clipPath(mass, doAntiAlias=True)
+    if glow:
+        halo(canvas, x, y + h * 0.05, w * 0.25, glow, 0.35, 2.0)
+    for bx, by, br in puffs:  # mid-tone light on each puff, soft shadow where it sits on the bank
+        canvas.drawCircle(bx - br * 0.2, by - br * 0.25, br * 0.6, paint(lighter(color, 0.18), 0.35, blur=br * 0.3))
+        canvas.drawCircle(bx + br * 0.2, by + br * 0.95, br * 0.7, paint(darker(color, 0.35), 0.35, blur=br * 0.4))
+    shifted = skia.Path(mass)
+    shifted.offset(h * 0.03, h * 0.06)
+    edge = skia.Op(mass, shifted, skia.PathOp.kDifference_PathOp)  # thin lit rim along the outer top edge only
+    if edge:
+        canvas.drawPath(edge, paint(rim, 0.75))
+    canvas.restore()
+
+
+def burst(canvas, x, y, size, color="#b9a3ff", t=0.0, core="#ffffff", rings: int = 3, pulse: float = 1.4, tilt: float = 0.45):
+    """A blast opening seen at an angle: a bright core, a glowing elliptical well and rings pulsing outward
+    (`pulse` per second). `tilt` squashes it vertically (0.45 = looking down at ~30 degrees)."""
+    canvas.save()
+    canvas.translate(x, y)
+    canvas.scale(1, tilt)
+    halo(canvas, 0, 0, size * 0.55, color, 0.9, 1.8)
+    for i in range(rings):
+        ph = (t * pulse + i / rings) % 1.0
+        canvas.drawCircle(0, 0, size * (0.2 + 0.4 * ph), paint(lighter(color, 0.3), 0.5 * (1 - ph), stroke=size * 0.025))
+    well = skia.Path()
+    well.addCircle(0, 0, size * 0.42)
+    canvas.drawPath(well, paint(darker(color, 0.25), 0.35, stroke=size * 0.05))
+    halo(canvas, 0, 0, size * 0.25 * (1 + 0.08 * math.sin(t * 2 * math.pi * pulse)), core, 1.0, 1.6)
+    canvas.restore()
+
+
+def light_shafts(canvas, width, height, t=0.0, color="#7d5cff", count: int = 5, seed=0, strength: float = 0.18):
+    """Soft vertical columns of light falling from the top, slowly breathing (distant storm glow)."""
+    for i in range(count):
+        r = (math.sin((i + 1) * 12.9898 + seed) * 43758.5453) % 1.0
+        x = width * (0.1 + 0.8 * (i + r * 0.6) / count)
+        w = width * (0.03 + 0.05 * r)
+        a = strength * (0.6 + 0.4 * math.sin(t * (0.4 + r * 0.5) + i * 2))
+        sh = skia.Paint(AntiAlias=True)
+        rgb = tuple(int(color[k:k + 2], 16) for k in (1, 3, 5))
+        sh.setShader(skia.GradientShader.MakeLinear([skia.Point(x, 0), skia.Point(x, height * 0.8)],
+                                                    [skia.ColorSetARGB(int(255 * a), *rgb), skia.ColorSetARGB(0, *rgb)]))
+        sh.setImageFilter(skia.ImageFilters.Blur(w * 0.4, 0))
+        canvas.drawRect(skia.Rect.MakeXYWH(x - w / 2, 0, w, height * 0.8), sh)
+
+
+def glider(canvas, x, y, size, color="#3b6fd6", t=0.0, seed=0.0):
+    """Small winged sky creature (an original flapping manta-like silhouette) centred on (x, y)."""
+    flap = math.sin(t * 5 + seed * 6)
+    p = skia.Path()
+    p.moveTo(-size * 0.5, flap * size * 0.18)
+    p.quadTo(-size * 0.2, -size * 0.15, 0, -size * 0.05)
+    p.quadTo(size * 0.2, -size * 0.15, size * 0.5, flap * size * 0.18)
+    p.quadTo(size * 0.2, size * 0.05, size * 0.12, size * 0.12)
+    p.lineTo(size * 0.02, size * 0.4)
+    p.lineTo(-size * 0.04, size * 0.12)
+    p.quadTo(-size * 0.2, size * 0.05, -size * 0.5, flap * size * 0.18)
+    p.close()
+    canvas.drawPath(p, paint(color, 0.9))
+    canvas.drawPath(p, paint(lighter(color, 0.35), 0.5, stroke=size * 0.02))

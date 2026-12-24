@@ -67,10 +67,12 @@ class Camera2D:
             return 1.0, -dx * dist * (p - 0.5), -dy * dist * (p - 0.5)
         return 1.0, 0.0, 0.0
 
-    def apply(self, canvas, t: float, width: float, height: float):
+    def apply(self, canvas, t: float, width: float, height: float, depth: float = 1.0):
+        """`depth` scales the move for parallax: <1 for far layers, >1 for near ones."""
         zoom, dx, dy = self.transform(t, width, height)
+        zoom = zoom ** depth
         fx, fy = self.focus[0] * width, self.focus[1] * height
-        canvas.translate(fx + dx, fy + dy)
+        canvas.translate(fx + dx * depth, fy + dy * depth)
         canvas.scale(zoom, zoom)
         canvas.translate(-fx, -fy)
 
@@ -84,26 +86,30 @@ class CameraBeats:
         self.beats = list(beats)
 
     def transform(self, t: float, width: float, height: float):
-        zoom, fx, fy, dx, dy = 1.0, 0.5, 0.5, 0.0, 0.0
+        zoom, fx, fy, dx, dy, ox, oy = 1.0, 0.5, 0.5, 0.0, 0.0, 0.0, 0.0
         for b in self.beats:
             dt = t - b["_t"]
             if dt < 0:
                 break
-            p = in_out(dt / max(b.get("duration", 0.8), 1e-3))
+            x = dt / max(b.get("duration", 0.8), 1e-3)
+            p = min(max(x, 0.0), 1.0) if b.get("ease") == "linear" else in_out(x)
             if "zoom" in b:
                 bx, by = b.get("focus", (fx, fy))
                 zoom += (b["zoom"] - zoom) * p
                 fx, fy = fx + (bx - fx) * p, fy + (by - fy) * p
+            if "offset" in b:  # travel (frame fractions), e.g. a long tracking move riding a falling bolt
+                ox, oy = ox + (b["offset"][0] - ox) * p, oy + (b["offset"][1] - oy) * p
             if b.get("shake") and dt < 0.5:
                 k = b["shake"] * (1 - dt / 0.5) ** 2
                 dx += k * math.sin(dt * 71)
                 dy += k * math.cos(dt * 53)
-        return zoom, fx * width, fy * height, dx, dy
+        return zoom, fx * width, fy * height, dx - ox * width, dy - oy * height
 
-    def apply(self, canvas, t: float, width: float, height: float):
+    def apply(self, canvas, t: float, width: float, height: float, depth: float = 1.0):
         if not self.beats:
             return
         zoom, fx, fy, dx, dy = self.transform(t, width, height)
-        canvas.translate(fx + dx, fy + dy)
+        zoom = zoom ** depth
+        canvas.translate(fx + dx * depth, fy + dy * depth)
         canvas.scale(zoom, zoom)
         canvas.translate(-fx, -fy)

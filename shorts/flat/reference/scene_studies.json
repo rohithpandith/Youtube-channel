@@ -1,0 +1,32 @@
+{
+ "_about": "Measured beat sheets of single long-form reference segments (numbers and descriptions only; no frames, art, script or audio kept). Camera: pan in frame-widths/heights per second, zoom as scale factor per second.",
+ "storm_lightning_or7HNFrK3Lg_178-212": {
+  "shots": [
+   {"span": [179.05, 185.07], "len": 6.0, "what": "close-up of a character in a helmet; idle blinks and eye darts; glowing clouds behind",
+    "camera": {"zoom_per_s": 1.026, "pan": 0.006}, "moving_share": 0.08, "luma": 0.39,
+    "beat": "line ends ('...explodes'), music drops to silence for 1.5 s (-75 dB), then the hit: boom + light floods the face (luma 0.40 -> 0.68 in 0.6 s, slow decay to 0.61 over 1.5 s), bolt reflected on the visor, snap zoom-in, shock face (wide eyes, open mouth), background flips from magenta to blue-white",
+    "palette": ["#365f69", "#f3eeea", "#13133b", "#eb3fd1", "#6e2a91", "#749f91", "#e6a351"]},
+   {"span": [185.07, 186.5], "len": 1.4, "what": "pure black while the narrator says the time-freeze line; a white flash right before the cut to black"},
+   {"span": [185.07, 195.35], "len": 10.3, "what": "slow-motion: a bolt crawls out of a dark cloud mass from the top-left, branches, a second branch appears on the right; magenta glows under the clouds; a thin HUD readout (altitude / layer / pressure) appears 3 s in",
+    "camera": {"zoom_per_s": 0.994, "pan": 0.003}, "moving_share": 0.03, "luma": 0.08,
+    "palette": ["#020006", "#150626", "#361d4e", "#5b6e8a", "#6b1a78", "#daf3f6", "#db1dbc"]},
+   {"span": [195.35, 206.28], "len": 10.9, "what": "tracking shot riding the bolt down a canyon of puffy cloud balls (parallax), cyan-green halo around the bolt; the bolt hits the cloud floor and blasts a glowing tunnel (white-violet radial glow, pulsing rings) on 'violently'",
+    "camera": {"zoom_per_s": 1.076, "pan_vertical": 0.193}, "moving_share": 0.63, "luma": 0.22,
+    "palette": ["#12062a", "#340c73", "#5f33c4", "#e2eaf7", "#114152", "#9f80dd", "#426a84"]},
+   {"span": [206.28, 212.0], "len": 5.7, "what": "two characters seen from behind in the lower corners watch distant branching lightning, vertical light shafts, small winged creatures drifting in the mid-ground",
+    "camera": {"zoom_per_s": 1.018, "pan_vertical": 0.099}, "moving_share": 0.44, "luma": 0.12,
+    "palette": ["#120137", "#040007", "#19085e", "#431f63", "#45319e", "#a163c4", "#d1d3e1"]}
+  ],
+  "sound": {"pre_hit_silence_s": 1.5, "hit_level_db": -14, "slow_motion_music_db": [-33, -29], "voice_db": [-23, -15],
+            "music_rises_on": "the violent word (-25 dB) before the tunnel blast"},
+  "lessons": [
+   "Silence before the hit: duck music to near silence ~1.5 s before the biggest impact, then hit hard.",
+   "Big beat = light + face + camera + sound together: flash floods the subject, expression snaps, camera snaps in, boom.",
+   "Cut to black for a time-freeze line, then reopen in a dark, almost still shot (luma 0.08, 3% of the frame moving).",
+   "Slow motion is shown by an effect growing slowly (a bolt crawling for ~8 s), not by camera speed.",
+   "Escalate: still shot (3% moving) -> tracking shot (63% moving, 0.19 H/s descent + 1.08x/s zoom) -> wide aftermath.",
+   "Shots are long (6-11 s); the energy comes from inside the shot, not from cuts.",
+   "End on a wide shot with characters from behind, so the viewer looks with them."
+  ]
+ }
+}

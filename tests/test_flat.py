@@ -295,3 +295,45 @@ def test_jellyfish_and_polyp_render_through_their_states(tmp_path):
     canvas = skia.Surface(200, 300).getCanvas()
     for t in (0.0, 0.5, 1.0, 2.0):
         timeline.views[0].draw(canvas, t)
+
+
+def test_storm_elements_light_hits_and_parallax_render(tmp_path):
+    spec = {"scenes": [{"text": "Then the sky lights up and the bolt slams down.", "shots": [{
+        "duck": [{"at": "Then", "db": -40, "hold": 0.5}], "swells": [{"at": "slams"}],
+        "camera_beats": [{"offset": [0, 0.5], "zoom": 1.3, "until": "slams"}],
+        "elements": [
+            {"type": "storm_clouds", "pos": [0.5, 0.2], "size": 1.0, "glow": "#db1dbc", "depth": 0.5},
+            {"type": "bolt", "pos": [0.3, 0.0], "to": [0.6, 0.9], "grow_until": "slams"},
+            {"type": "astronaut", "pos": [0.5, 0.6], "lit": [{"at": "lights", "sfx": "thunder"}]},
+            {"type": "astronaut", "back": True, "pos": [0.8, 0.9], "size": 0.2},
+            {"type": "burst", "at": "slams"}, {"type": "glider"}, {"type": "shafts"},
+            {"type": "flash", "at": "lights"}, {"type": "readout", "lines": ["DEPTH 180 KM"]}]}]}]}
+    timeline, samples = explainer.build(spec, tmp_path, tts=fake_tts, music=True)
+    shot = timeline.views[0].shot
+    bolt = next(e for e in shot["elements"] if e["type"] == "bolt")
+    assert bolt["grow"] == pytest.approx(0.3 * 8)
+    assert shot["_camera_beats"][0]["duration"] == pytest.approx(0.3 * 8)
+    assert any(name == "thunder" and at == pytest.approx(0.3 * 3) for at, name, *_ in timeline.sounds)
+    assert np.isfinite(samples).all()
+    canvas = skia.Surface(200, 300).getCanvas()
+    for t in (0.0, 1.2, 1.3, 2.5):
+        timeline.views[0].draw(canvas, t)
+
+
+def test_light_hit_rises_then_decays_to_hold():
+    e = {"lit": [{"_t": 1.0, "strength": 1.0, "rise": 0.2, "decay": 0.5, "hold": 0.4}]}
+    assert explainer.light_level(e, 0.9) == 0
+    assert explainer.light_level(e, 1.2) == pytest.approx(1.0)
+    assert 0.4 < explainer.light_level(e, 2.0) < 1.0
+    assert explainer.light_level(e, 30.0) == pytest.approx(0.4)
+
+
+def test_duck_envelope_dips_and_recovers():
+    g = mix.duck_envelope([{"_t": 1.0, "db": -40, "fade": 0.2, "hold": 0.5, "release": 0.2}], 3 * RATE)
+    assert g[int(0.5 * RATE)] == 1.0 and g[int(1.5 * RATE)] == pytest.approx(0.01) and g[int(2.5 * RATE)] == 1.0
+
+
+def test_camera_offset_and_depth_scale_the_move():
+    beats = motion.CameraBeats([{"_t": 0.0, "offset": [0, 0.5], "duration": 1.0}])
+    zoom, fx, fy, dx, dy = beats.transform(2.0, 100, 200)
+    assert zoom == 1 and dy == pytest.approx(-100)

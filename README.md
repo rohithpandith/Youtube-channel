@@ -140,6 +140,14 @@ that circle (the content of a `magnifier`).
 | `jellyfish` | `size` (bell width), `color`, `core` (glowing stomach), `mood`, `pulse` (beats/s), `rim`, `curl` (`[from, to]`, 1 = shrunk into a cyst), `curl_at`, `curl_duration` |
 | `polyp` | colony of `count` stalks standing on `pos`; `buds` (`[from, to]`, grows baby jellyfish), `buds_at`, `buds_duration`, `bud_color` |
 | `fish` | `size` (length), `color`, `mood`, `rim`, `mouth` (0-1 open jaw); swims right, use `to` to cross the frame |
+| `astronaut` | round-helmet explorer, head and shoulders; `size` (helmet width), `color` (suit), `mood`, `look`, `skin`, `visor`, `rim`, `back` (seen from behind), `lit` (light hits flood the visor and face) |
+| `bolt` | branching lightning from `pos` to `to`; grows over `grow` s (or exactly until the word `grow_until`; seconds = slow motion), `ease` (power), `grown` (share already drawn when the shot opens), `branches`, `width`, `halo` (air glow colour), `flicker`, `life` (fades this many s after landing), `seed` |
+| `storm_clouds` | cumulus mass of merged puffs, `size` wide and `size * aspect` tall; `color`, `rim` (lit tops), `glow` (light inside), `count`, `seed` |
+| `burst` | blast seen at an angle: bright `core`, glowing well and `rings` pulsing out (`pulse`/s), `tilt` |
+| `glider` | small flapping sky creature (good in a `crowd` drifting across a wide shot) |
+| `shafts` | screen-wide soft vertical light columns; `color`, `count`, `strength` |
+| `flash` | full-screen light hit on its `at` word; `color`, `strength`, `rise`, `decay` (s) |
+| `readout` | thin instrument readout that types on: `lines`, `color`, `text_size` |
 
 Shots hard-cut by default. A shot may set `transition` (a name, or an object with `type` and options) to blend in
 from the previous shot over its first `duration` seconds; all of these were catalogued from the long-form films:
@@ -150,7 +158,7 @@ one; `depth`), `inset` (old shot shrinks into a card at `to` with `size`; `hold:
 `expand` (new shot grows out of a card at `from`), `doors` (new shot slides in as two halves) and `sweep` (a big
 foreground silhouette of `color` crosses the frame and hides the cut).
 
-Every element also takes `pos`, `at` (word it pops in on), `until` (word it leaves on), `to` + `move_at` +
+Every element also takes `pos`, `at` (word it pops in on; `delay` waits that many seconds after it), `until` (word it leaves on), `to` + `move_at` +
 `move_duration` (glide), `squash` (squash-and-stretch when the glide lands), `blur` (px, depth of field for
 foreground/background layers; keep blurred foreground in the corners, clear of captions), `flip`, `rotate` (degrees), `pop` (scale-in; on by default only for cued elements, so a cut opens on a finished frame), `bob` (float amplitude in px), `spin` (degrees/s),
 `drift` (`[vx, vy]`, steady travel in frames per second; `wrap` `[x0, x1]` loops it), `sway` (degrees of rocking, every
@@ -176,13 +184,22 @@ use them where a line needs it, and leave calm lines calm.
 - Shot `camera_beats`: `{"at": word, "zoom": 1.1, "focus": [x, y], "duration": 0.8, "shake": px}` on top of the
   shot's camera; later beats ease from the previous one (`"zoom": 1` pulls back).
 - Sound effects (synthesised, free): `pop`, `tick`, `whoosh`, `thump`, `heartbeat`, `zap`, `sparkle`, `glint`,
-  `splash`, `riser`, `shrink`, `boom`, `swell`. Add `sfx` to an element (plays when it appears), a beat, a camera
+  `splash`, `riser`, `shrink`, `boom`, `swell`, `thunder`. Add `sfx` to an element (plays when it appears), a beat, a camera
   beat or a transition, or list them on the shot: `"sfx": [{"at": word, "sound": "tick", "delay": 0.2,
   "gain": -4, "pan": 0.3}]`. Element sounds pan with their position. The effects sit `sfx_under_db` (spec,
   default 6) under the voice.
 - Transitions are silent unless they ask: `"transition": {"type": "whip", "sfx": "whoosh"}` for a fast physical move,
   `"swell": true` (music lift) for a chapter or time jump. Measured on 251 long-form scene changes, 43% have no
   distinct sound and quick cuts almost never do, so give most cuts none.
+- Light hits: any element's `lit` list (`{"at": word, "strength", "rise", "decay", "hold", "sfx"}`) snaps up and
+  decays toward `hold`; the astronaut floods with light, a bolt thickens. Measured on a lightning hit: light rises in
+  ~0.6 s, then lingers for seconds.
+- Silence before a hit: shot `duck` `[{"at": word, "db": -45, "fade": 0.4, "hold": 1.2, "release": 0.05}]` dips
+  the music, and shot `swells` `[{"at": word}]` lifts it. Measured: the bed drops to near silence ~1.5 s before
+  the biggest impact, then the hit lands with light, face, camera and sound together.
+- Long camera moves: a camera beat may `offset` the view (`[dx, dy]` in frames, e.g. a tracking ride down a
+  falling bolt) and end exactly on a word with `until`; `"ease": "linear"` keeps a constant speed (to follow a growing bolt). Element `depth` scales every camera move for parallax
+  (`0.5` far background, `1.2` near foreground).
 - Moods for faces: `happy`, `surprised`, `worried`, `sad`, `angry`, `sleep`, `dead`.
 
 ## Space Shorts (code-drawn)

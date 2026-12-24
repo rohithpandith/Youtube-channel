@@ -45,3 +45,16 @@ def normalize(samples: np.ndarray, lufs: float = TARGET_LUFS, true_peak: float =
                         f"loudnorm=I={lufs}:TP={true_peak}:LRA=7", "-ar", str(RATE), str(dst)], check=True)
         out = decode(dst)
     return out[: len(samples)]
+
+
+def duck_envelope(ducks: list[dict], total: int) -> np.ndarray:
+    """Music gain per sample for `duck` cues: each eases down to `db` over `fade` s at its time `_t`, holds for `hold`
+    s, then eases back over `release` s. Measured: the bed drops to near silence ~1.5 s before a big hit."""
+    t = np.arange(total) / RATE
+    g = np.ones(total)
+    for d in ducks:
+        fade, hold, rel = max(d.get("fade", 0.3), 1e-3), d.get("hold", 1.5), max(d.get("release", 0.2), 1e-3)
+        t0 = d["_t"]
+        down = np.clip((t - t0) / fade, 0, 1) * np.clip(1 - (t - t0 - fade - hold) / rel, 0, 1)
+        g *= 1 - down * (1 - 10 ** (d.get("db", -40) / 20))
+    return g

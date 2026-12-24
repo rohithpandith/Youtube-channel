@@ -155,10 +155,19 @@ def swell(rng):
     return chord * np.sin(np.pi * np.minimum(t / 1.6, 1)) ** 2
 
 
+def thunder(rng):
+    """Close lightning strike: a sharp crack, then a long rolling low rumble that swells and fades (~3.5 s)."""
+    t = _t(3.5)
+    crack = (rng.normal(0, 1, len(t)) - _lowpass(rng.normal(0, 1, len(t)), 2000)) * _env(t, 0.002, 0.06) * 1.6
+    roll = 0.6 + 0.4 * np.sin(2 * np.pi * 2.3 * t + rng.uniform(0, 6.28)) * np.sin(2 * np.pi * 0.9 * t)
+    rumble = _lowpass(rng.normal(0, 1, len(t)), 160) * _env(t, 0.25, 1.1) * roll * 6
+    return crack + rumble + np.sin(_glide(t, 55, 30, 0.6)) * _env(t, 0.01, 0.8) * 0.6
+
+
 SOUNDS = {"pop": pop, "tick": tick, "whoosh": whoosh, "thump": thump, "heartbeat": heartbeat, "zap": zap,
-          "sparkle": sparkle, "glint": glint, "splash": splash, "riser": riser, "shrink": shrink, "boom": boom, "swell": swell}
+          "sparkle": sparkle, "glint": glint, "splash": splash, "riser": riser, "shrink": shrink, "boom": boom, "swell": swell, "thunder": thunder}
 LEVEL_DB = {"pop": -2, "tick": -6, "whoosh": -3, "thump": 0, "heartbeat": 0, "zap": -5, "sparkle": -6, "glint": -8,
-            "splash": -3, "riser": -5, "shrink": -4, "boom": 0, "swell": -8}
+            "splash": -3, "riser": -5, "shrink": -4, "boom": 0, "swell": -8, "thunder": -1}
 
 
 def check(name: str):

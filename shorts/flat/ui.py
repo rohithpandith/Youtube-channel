@@ -135,3 +135,17 @@ def phrases(words, max_words: int = 3, max_gap: float = 0.35) -> list[tuple[floa
 
 def caption(canvas, text: str, x: float, y: float, size: float = 48, color: str = "#ffffff", outline: str = "#1b1235"):
     _string(canvas, text, x, y + size * 0.36, round_font(size, 800), color, outline, size * 0.2)
+
+
+def readout(canvas, lines: list[str], x: float, y: float, color: str = "#9fe8ff", size: float = 30, t: float = 1e9,
+            speed: float = 28.0):
+    """Thin HUD readout (instrument data in a corner): a bracket line, then each line types on at `speed` chars/s."""
+    f = round_font(size, 700)
+    shown = t * speed
+    p = skia.Paint(AntiAlias=True, Color=argb(color, 0.8), Style=skia.Paint.kStroke_Style, StrokeWidth=max(2.0, size * 0.08))
+    canvas.drawLine(x - size * 0.5, y - size * 0.4, x - size * 0.5, y + size * 1.4 * len(lines) - size * 0.6, p)
+    for i, line in enumerate(lines):
+        n = int(min(len(line), max(0.0, shown)))
+        shown -= len(line) + 4
+        if n:
+            canvas.drawString(line[:n], x, y + i * size * 1.4 + size * 0.36, f, paint(color, 0.9))

@@ -102,6 +102,19 @@ def beat_state(e: dict, t: float, size: float):
     return out, fx
 
 
+def light_level(e: dict, t: float) -> float:
+    """Brightness of an element's light hits (`lit`): each snaps up over `rise` s, then decays toward `hold`
+    with time constant `decay` (measured lightning hit: up in ~0.6 s, then lingers for seconds)."""
+    k = 0.0
+    for h in e.get("lit") or ():
+        dt = t - h["_t"]
+        if dt < 0:
+            continue
+        rise, top, hold = max(h.get("rise", 0.1), 1e-3), h.get("strength", 1.0), h.get("hold", 0.0)
+        k += top * dt / rise if dt < rise else hold + (top - hold) * math.exp(-(dt - rise) / max(h.get("decay", 0.8), 1e-3))
+    return k
+
+
 def draw_element(canvas, e: dict, t: float):
     """Draw one element at shot-local time t (its timing fields are already resolved to shot-local seconds)."""
     start, end, kind = e.get("_start", 0.0), e.get("_end"), e["type"]
@@ -130,7 +143,7 @@ def draw_element(canvas, e: dict, t: float):
     color = style.color(e.get("color"), style.ACCENTS["yellow"])
     kind = e["type"]
     cued = bool(e.get("at") or e.get("delay"))
-    popped = kind in PROPS + ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", cued)
+    popped = kind not in ("flash", "shafts", "bolt", "readout") and kind in PROPS + ("character", "ball", "blob", "box", "arrow", "image") and e.get("pop", cued)
     label_t = t if e.get("pop", cued) else 1e9
     s = motion.pop(t, start) if popped else 1.0
     if s <= 0:
@@ -263,6 +276,42 @@ def draw_element(canvas, e: dict, t: float):
         shapes.lander(canvas, 0, 0, size, tint("#c9ced9"), t)
     elif kind == "moss":
         shapes.moss(canvas, 0, 0, size, tint("#4caf50"), t, e.get("seed", 0))
+    elif kind == "astronaut":
+        shapes.astronaut(canvas, 0, 0, size, tint("#5f8f86"), t, e.get("mood", "neutral"), e.get("seed", 0),
+                         tuple(e.get("look", (0, 0))), e.get("back", False), light_level(e, t),
+                         style.color(e.get("light_color"), "#e8fbff"), style.color(e.get("skin"), "#c9785a"),
+                         style.color(e.get("visor"), "#fff6c8"), style.color(e.get("rim")) if e.get("rim") else None)
+    elif kind == "bolt":
+        tx, ty = _xy(e, "to")
+        p0 = e.get("grown", 0.0)  # share already drawn when the shot opens
+        p = p0 + (1 - p0) * min(1.0, max(0.0, (t - start) / max(e.get("grow", 0.25), 1e-3)) ** e.get("ease", 1.0))
+        k = light_level(e, t) if e.get("lit") else 0.0
+        fade = 1.0
+        if e.get("life") is not None:  # a strike that dies away `life` s after it lands
+            fade = 1 - min(1.0, max(0.0, (t - start - e.get("grow", 0.25) - e["life"]) / 0.35))
+        if fade > 0:
+            canvas.saveLayerAlpha(None, int(255 * fade))
+            shapes.bolt(canvas, 0, 0, (tx - x) / s, (ty - y) / s, tint("#e8fbff"), e.get("width", 14) * (1 + k), p, t,
+                        e.get("seed", 0), e.get("branches", 4), style.color(e.get("halo"), "#2ee6c0"), e.get("flicker", 0.25))
+            canvas.restore()
+    elif kind == "storm_clouds":
+        shapes.storm_clouds(canvas, 0, 0, size, tint("#340c73"), t, e.get("seed", 0), e.get("count", 14),
+                            style.color(e.get("rim"), "#5f33c4"), style.color(e.get("glow")) if e.get("glow") else None,
+                            e.get("aspect", 0.45))
+    elif kind == "burst":
+        shapes.burst(canvas, 0, 0, size, tint("#b9a3ff"), t - start, style.color(e.get("core"), "#ffffff"),
+                     e.get("rings", 3), e.get("pulse", 1.4), e.get("tilt", 0.45))
+    elif kind == "glider":
+        shapes.glider(canvas, 0, 0, size, tint("#3b6fd6"), t, e.get("seed", 0))
+    elif kind == "shafts":
+        canvas.translate(-x, -y)
+        shapes.light_shafts(canvas, WIDTH, HEIGHT, t, tint("#7d5cff"), e.get("count", 5), e.get("seed", 0), e.get("strength", 0.18))
+    elif kind == "flash":
+        k = light_level({**e, "lit": e.get("lit") or [{"_t": start, "strength": e.get("strength", 0.9),
+                                                       "rise": e.get("rise", 0.08), "decay": e.get("decay", 0.5)}]}, t)
+        canvas.drawPaint(shapes.paint(tint("#ffffff"), min(1.0, k)))
+    elif kind == "readout":
+        ui.readout(canvas, e.get("lines", []), 0, 0, tint("#9fe8ff"), e.get("text_size", 30), t - start)
     elif kind == "image":
         img = e["_image"]
         h = size * img.height() / img.width()
@@ -278,13 +327,13 @@ def draw_element(canvas, e: dict, t: float):
     canvas.restore()
 
 
-PROPS = ("glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
+PROPS = ("astronaut", "bolt", "storm_clouds", "burst", "glider", "shafts", "flash", "readout", "glow", "cells", "magnifier", "zap", "sparkles", "heat", "tardigrade", "drop", "sun", "snowflake", "satellite", "lander", "moss", "cloud", "landscape", "earth", "ruler",
          "leaf", "cracked_ground", "jellyfish", "polyp", "fish")
 
 
 def fixed(e: dict) -> bool:
     """Screen-fixed elements ignore the camera move (titles by default), so they never drift off-frame."""
-    return e.get("fixed", e["type"] == "title")
+    return e.get("fixed", e["type"] in ("title", "flash", "readout", "shafts"))
 
 
 ELEMENT_TYPES = ("character", "ball", "blob", "box", "arrow", "title", "pill", "tag", "counter", "bar", "image", "lens", "focus",
@@ -346,8 +395,9 @@ class FlatShotView(View):
         for e in shot.get("elements", []):
             canvas.save()
             if not fixed(e):
-                self.camera.apply(canvas, t, WIDTH, HEIGHT)
-                self.beats.apply(canvas, t, WIDTH, HEIGHT)
+                depth = e.get("depth", 1.0)
+                self.camera.apply(canvas, t, WIDTH, HEIGHT, depth)
+                self.beats.apply(canvas, t, WIDTH, HEIGHT, depth)
             draw_element(canvas, e, t)
             canvas.restore()
         if shot.get("particles"):
@@ -420,18 +470,26 @@ def _resolve(shot: dict, words, shot_start: float, root: Path) -> dict:
         sounds += _sounds({k: v for k, v in s.items() if k not in ("at", "delay")}, _cue(s, local))
     beats = []
     for b in shot.get("camera_beats", []):
-        if "zoom" not in b and "shake" not in b:
-            raise ValueError("A camera beat needs `zoom` and/or `shake`")
+        if "zoom" not in b and "shake" not in b and "offset" not in b:
+            raise ValueError("A camera beat needs `zoom`, `offset` and/or `shake`")
         beats.append({**b, "_t": _cue(b, local)})
+        if b.get("until"):  # a long move that lands exactly on a later word
+            beats[-1]["duration"] = max(local(b["until"]) - beats[-1]["_t"], 1e-3)
         sounds += _sounds(b.get("sfx"), beats[-1]["_t"])
     shot["_camera_beats"] = sorted(beats, key=lambda b: b["_t"])
     for e in shot["elements"]:
         if e.get("type") not in ELEMENT_TYPES:
             raise ValueError(f"Unknown element type {e.get('type')!r}; choose one of: {', '.join(ELEMENT_TYPES)}")
-        e["_start"] = local(e["at"]) if e.get("at") else e.get("delay", 0.0)
+        e["_start"] = _cue(e, local)
         if e.get("until"):
             e["_end"] = cue_time(words, e["until"], shot_start + e["_start"] + 1e-3) - shot_start
-        if e.get("to") and e["type"] not in ("arrow", "zap"):
+        if e.get("grow_until"):  # a bolt that reaches its end exactly on a word
+            e["grow"] = max(local(e["grow_until"]) - e["_start"], 1e-3)
+        if e.get("lit"):
+            e["lit"] = [{**h, "_t": _cue(h, local, e["_start"])} for h in e["lit"]]
+            for h in e["lit"]:
+                sounds += _sounds(h.get("sfx"), h["_t"])
+        if e.get("to") and e["type"] not in ("arrow", "zap", "bolt"):
             e["_move_start"] = local(e["move_at"]) if e.get("move_at") else e["_start"]
         if e.get("curl_at"):
             e["_curl_start"] = local(e["curl_at"])
@@ -462,7 +520,7 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
     voice, rate, pitch = spec.get("voice", "en-US-GuyNeural"), spec.get("rate", "+10%"), spec.get("pitch", "+0Hz")
     gap = spec.get("gap", 0.15)
     caption = {**style.CAPTION, **spec.get("caption", {})}
-    views, phrases, hidden, clips, sounds, swells, t = [], [], [], [], [], [], 0.0
+    views, phrases, hidden, clips, sounds, swells, ducks, t = [], [], [], [], [], [], [], 0.0
     for n, scene in enumerate(spec["scenes"]):
         speech = tts(plain_text(scene["text"]), voice, rate, pitch)
         duration = speech.duration + gap + scene.get("hold", 0.0)
@@ -481,6 +539,9 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
             sounds += [(t + start + at, *rest) for at, *rest in resolved["_sfx"] if at < end - start]
             if isinstance(shot.get("transition"), dict) and shot["transition"].get("swell"):
                 swells.append(t + start)
+            local = lambda item: t + (cue_time(speech.words, item["at"], start) if item.get("at") else start) + item.get("delay", 0.0)
+            swells += [local(w) for w in shot.get("swells", [])]
+            ducks += [{**d, "_t": local(d)} for d in shot.get("duck", [])]
             views.append(FlatShotView(resolved, end - start))
         t += duration
     timeline = ExplainerTimeline(views, phrases, hidden, caption)
@@ -491,6 +552,8 @@ def build(spec: dict, root: Path, tts=speak, music: bool = True):
         i = int(start * RATE)
         voice_track[i:i + len(samples)] += samples[: total - i]
     pad = ambient_pad(total / RATE, swells)[:total] if music and spec.get("music", True) else None
+    if pad is not None and ducks:
+        pad = pad * mix.duck_envelope(ducks, total)[:, None]
     effects = sfx.track(sounds, total) if sounds else None
     timeline.sounds = sorted(sounds)
     return timeline, mix.normalize(mix.mix(voice_track, pad, spec.get("music_under_db", mix.MUSIC_UNDER_VOICE_DB),
