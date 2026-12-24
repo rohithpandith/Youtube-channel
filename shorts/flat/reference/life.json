@@ -1,0 +1,76 @@
+{
+ "source": "Measured with tools/scene_life.py on 11 long-form (16:9) films, 6.4-16 min each, from 30 s in to 80% (or 200 s), skipping sponsor reads. Band = 10th-90th percentile over films.",
+ "videos": 11,
+ "metrics": {
+  "moving_area": {
+   "median": 0.1717,
+   "min": 0.1177,
+   "max": 0.2907
+  },
+  "touched_area_per_2.5s": {
+   "median": 0.6072,
+   "min": 0.5674,
+   "max": 0.8056
+  },
+  "moving_parts": {
+   "median": 3.0,
+   "min": 2.0,
+   "max": 5.0
+  },
+  "big_moving_parts": {
+   "median": 2.0,
+   "min": 1.0,
+   "max": 2.0
+  },
+  "part_speed_widths_per_s": {
+   "median": 0.0539,
+   "min": 0.0422,
+   "max": 0.068
+  },
+  "windows_with_3plus_parts": {
+   "median": 0.6154,
+   "min": 0.4304,
+   "max": 0.8354
+  },
+  "windows_with_2plus_big_parts": {
+   "median": 0.5248,
+   "min": 0.3924,
+   "max": 0.6623
+  },
+  "still_windows": {
+   "median": 0.0127,
+   "min": 0.0,
+   "max": 0.039
+  },
+  "camera_moving_windows": {
+   "median": 0.2051,
+   "min": 0.1089,
+   "max": 0.44
+  },
+  "colours": {
+   "median": 16.0,
+   "min": 12.5,
+   "max": 17.5
+  },
+  "hue_families": {
+   "median": 5.0,
+   "min": 4.0,
+   "max": 6.0
+  },
+  "tones_per_family": {
+   "median": 3.0,
+   "min": 2.5,
+   "max": 3.5
+  },
+  "shadow_light_hue_shift_deg": {
+   "median": 14.0066,
+   "min": 12.2486,
+   "max": 17.4688
+  },
+  "accent_vs_background_hue_deg": {
+   "median": 50.5006,
+   "min": 12.5811,
+   "max": 74.2814
+  }
+ }
+}

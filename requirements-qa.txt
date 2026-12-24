@@ -1,0 +1,6 @@
+# Style QA (tools/visual_metrics.py)
+opencv-python-headless
+scipy
+scikit-learn
+pillow
+numpy

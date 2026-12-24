@@ -70,4 +70,19 @@ def speak(text: str, voice: str, rate: str = "+0%", pitch: str = "+0Hz") -> Spee
         CACHE.mkdir(parents=True, exist_ok=True)
         mp3.write_bytes(audio)
         meta.write_text(json.dumps(words))
-    return Speech(decode(mp3), json.loads(meta.read_text()))
+    return Speech(decode(mp3), split_words(json.loads(meta.read_text())))
+
+
+def split_words(words: list) -> list:
+    """Split boundary tokens that hold several words (edge-tts merges "in 1932") into one timed entry per word,
+    sharing the token's time in proportion to their lengths, so every spoken word can be a cue."""
+    out = []
+    for start, end, text in words:
+        parts = text.split()
+        total = sum(len(p) for p in parts) or 1
+        t = start
+        for p in parts:
+            d = (end - start) * len(p) / total
+            out.append([t, t + d, p])
+            t += d
+    return out
