@@ -1433,9 +1433,7 @@ def puff_mass(canvas, x, y, size, color="#1a0d2a", t=0.0, seed=0, shape="tower",
     if progress < 1:
         core = _op(core, skia.Path.Rect(skia.Rect.MakeLTRB(x - size, y + (cut + puff) * size, x + size, y + size)),
                    skia.PathOp.kIntersect_PathOp)
-    if core:
-        mass.addPath(core)
-    mass = _op(mass, skia.Path(), skia.PathOp.kUnion_PathOp) or mass
+    mass = (_op(mass, core, skia.PathOp.kUnion_PathOp) if core else None) or _op(mass, skia.Path(), skia.PathOp.kUnion_PathOp) or mass
     lx, ly = light
     shade, lit = darker(color, 0.4), lighter(color, 0.22)
     canvas.drawPath(mass, paint(color))
